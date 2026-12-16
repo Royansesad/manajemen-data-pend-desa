@@ -1,26 +1,127 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-bone: #f3f0e8;
+  --color-paper: #fffdf8;
+  --color-forest: #10392c;
+  --color-forest-deep: #0a2a20;
+  --color-moss: #2f6b54;
+  --color-sage: #dbe6dc;
+  --color-lime: #d9f36b;
+  --color-clay: #e47752;
+  --color-clay-soft: #fbe9e0;
+  --color-sun: #f0c453;
+  --color-ink: #17231d;
+  --color-muted: #67746c;
+  --color-line: #e4ded2;
+  --color-mist: #eef2ee;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-bone);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01" on, "cv11" on;
+  }
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-forest-deep);
+  }
+  button, a, input, select, textarea {
+    outline-color: var(--color-moss);
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-moss) 65%, transparent);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .surface {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    box-shadow: 0 1px 2px rgba(23, 35, 29, 0.04), 0 10px 30px -24px rgba(23, 35, 29, 0.25);
+  }
+  .field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #425148;
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.01em;
+  }
+  .input-base {
+    width: 100%;
+    border-radius: 0.8rem;
+    border: 1px solid #dcd5c7;
+    background: #fffefb;
+    padding: 0.62rem 0.8rem;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input-base::placeholder { color: #9aa49d; }
+  .input-base:hover { border-color: #bfb7a6; }
+  .input-base:focus { border-color: var(--color-moss); box-shadow: 0 0 0 3px rgba(47, 107, 84, 0.12); outline: none; }
+  .input-base:disabled { background: #f1eee7; color: #8b938d; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .sidebar-grain {
+    background-color: var(--color-forest-deep);
+    background-image:
+      radial-gradient(1200px 500px at -10% -20%, rgba(217, 243, 107, 0.14), transparent 60%),
+      radial-gradient(700px 400px at 110% 110%, rgba(47, 107, 84, 0.55), transparent 65%);
+  }
+  .hero-grain {
+    background-color: var(--color-forest);
+    background-image:
+      radial-gradient(700px 300px at 105% -10%, rgba(217, 243, 107, 0.22), transparent 60%),
+      radial-gradient(500px 300px at 0% 120%, rgba(228, 119, 82, 0.28), transparent 60%);
+  }
+}
+
+/* Leaflet customisations */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e8ede7;
+  z-index: 0;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -18px rgba(16, 57, 44, 0.55);
+  border: 1px solid var(--color-line);
+  padding: 2px;
+}
+.leaflet-popup-content { margin: 12px 14px; font-size: 12.5px; line-height: 1.5; color: var(--color-ink); }
+.leaflet-popup-tip { box-shadow: none; }
+.leaflet-control-zoom a {
+  border-radius: 8px !important;
+  color: var(--color-forest) !important;
+  border-color: var(--color-line) !important;
+}
+.marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(16, 57, 44, 0.16); }
+.marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+  background: var(--color-forest);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 12px;
+}
+.marker-cluster-medium div { background: var(--color-moss); }
+.marker-cluster-large div { background: var(--color-clay); color: #fff; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
 }

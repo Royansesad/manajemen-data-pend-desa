@@ -1,0 +1,350 @@
+import "server-only";
+import { blindIndex, querySearchTokens, safeDecryptText } from "../crypto";
+import { query } from "../db";
+import {
+  EDUCATIONS, GENDERS, HAMLETS, MARITAL_STATUSES, OCCUPATIONS, RELIGIONS,
+  RESIDENCY_STATUSES, RESIDENT_AGE_GROUPS,
+} from "../constants";
+import { ageFromBirthYear, maskNik } from "../format";
+import type { ResidentInput } from "../validation";
+
+export type ResidentFilters = {
+  q?: string;
+  gender?: string;
+  occupation?: string;
+  age?: string;
+  hamlet?: string;
+  page?: number;
+  perPage?: number;
+};
+
+export type ResidentListItem = {
+  id: string;
+  name: string;
+  nik: string;
+  familyCard: string;
+  gender: string;
+  age: number;
+  birthYear: number;
+  occupation: string;
+  hamlet: string;
+  address: string;
+  phone: string;
+  createdAt: string;
+};
+
+export type ResidentDetail = ResidentListItem & {
+  birthPlace: string;
+  birthDate: string;
+  religion: string;
+  maritalStatus: string;
+  education: string;
+  bloodType: string;
+  email: string;
+  rt: string;
+  rw: string;
+  postalCode: string;
+  residencyStatus: string;
+  latitude: number;
+  longitude: number;
+  updatedAt: string;
+};
+
+type ResidentRow = {
+  id: string;
+  nik_enc: string;
+  name_enc: string;
+  family_card_enc: string;
+  gender_enc: string;
+  gender_bidx: string;
+  birth_place_enc: string;
+  birth_date_enc: string;
+  birth_year: number;
+  religion_enc: string;
+  marital_status_enc: string;
+  education_enc: string;
+  occupation_enc: string;
+  blood_type_enc: string;
+  phone_enc: string;
+  email_enc: string;
+  address_enc: string;
+  rt_enc: string;
+  rw_enc: string;
+  hamlet_enc: string;
+  postal_code_enc: string;
+  residency_status_enc: string;
+  latitude: number;
+  longitude: number;
+  created_at: Date;
+  updated_at: Date;
+};
+
+const SELECT_COLUMNS = `id, nik_enc, name_enc, family_card_enc, gender_enc, gender_bidx, birth_place_enc,
+  birth_date_enc, birth_year, religion_enc, marital_status_enc, education_enc, occupation_enc,
+  blood_type_enc, phone_enc, email_enc, address_enc, rt_enc, rw_enc, hamlet_enc, postal_code_enc,
+  residency_status_enc, latitude, longitude, created_at, updated_at`;
+
+function toListItem(row: ResidentRow): ResidentListItem {
+  return {
+    id: row.id,
+    name: safeDecryptText(row.name_enc),
+    nik: safeDecryptText(row.nik_enc),
+    familyCard: safeDecryptText(row.family_card_enc),
+    gender: safeDecryptText(row.gender_enc),
+    age: ageFromBirthYear(row.birth_year),
+    birthYear: row.birth_year,
+    occupation: safeDecryptText(row.occupation_enc),
+    hamlet: safeDecryptText(row.hamlet_enc),
+    address: safeDecryptText(row.address_enc),
+    phone: safeDecryptText(row.phone_enc),
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export function toResidentDetail(row: ResidentRow): ResidentDetail {
+  return {
+    ...toListItem(row),
+    birthPlace: safeDecryptText(row.birth_place_enc),
+    birthDate: safeDecryptText(row.birth_date_enc),
+    religion: safeDecryptText(row.religion_enc),
+    maritalStatus: safeDecryptText(row.marital_status_enc),
+    education: safeDecryptText(row.education_enc),
+    bloodType: safeDecryptText(row.blood_type_enc),
+    email: safeDecryptText(row.email_enc),
+    rt: safeDecryptText(row.rt_enc),
+    rw: safeDecryptText(row.rw_enc),
+    postalCode: safeDecryptText(row.postal_code_enc),
+    residencyStatus: safeDecryptText(row.residency_status_enc),
+    latitude: row.latitude,
+    longitude: row.longitude,
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+export async function listResidents(filters: ResidentFilters) {
+  const pageSize = Math.min(Math.max(filters.perPage ?? 12, 5), 50);
+  const currentYear = new Date().getFullYear();
+  const where: string[] = [];
+  const params: unknown[] = [];
+  const add = (sql: string, value: unknown) => {
+    params.push(value);
+    where.push(sql.replace("?", `$${params.length}`));
+  };
+
+  const q = (filters.q ?? "").trim();
+  let searchTooShort = false;
+  if (q) {
+    const tokens = querySearchTokens(q);
+    if (!tokens) {
+      searchTooShort = true;
+    } else {
+      params.push(tokens);
+      where.push(`r.search_tokens @> $${params.length}::text[]`);
+    }
+  }
+  if (filters.gender && (GENDERS as readonly string[]).includes(filters.gender)) add("r.gender_bidx = ?", blindIndex("gender", filters.gender));
+  if (filters.occupation && (OCCUPATIONS as readonly string[]).includes(filters.occupation)) add("r.occupation_bidx = ?", blindIndex("occupation", filters.occupation));
+  if (filters.hamlet && (HAMLETS as readonly string[]).includes(filters.hamlet)) add("r.hamlet_bidx = ?", blindIndex("hamlet", filters.hamlet));
+  switch (filters.age) {
+    case "anak": where.push(`r.birth_year >= ${currentYear - 14}`); break;
+    case "remaja": add("r.birth_year BETWEEN ?", currentYear - 24); params.push(currentYear - 15); where.push(`r.birth_year <= $${params.length}`); break;
+    case "dewasa": add("r.birth_year BETWEEN ?", currentYear - 59); params.push(currentYear - 25); where.push(`r.birth_year <= $${params.length}`); break;
+    case "lansia": where.push(`r.birth_year <= ${currentYear - 60}`); break;
+    default: break;
+  }
+  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+  if (searchTooShort) {
+    return { items: [] as ResidentListItem[], total: 0, page: 1, perPage: pageSize, totalPages: 1, searchTooShort };
+  }
+
+  const countRows = await query<{ total: number }>(`SELECT COUNT(*)::int AS total FROM residents r ${whereSql}`, params);
+  const total = countRows[0]?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(filters.page ?? 1, 1), totalPages);
+  const offset = (page - 1) * pageSize;
+
+  const rows = await query<ResidentRow>(
+    `SELECT ${SELECT_COLUMNS} FROM residents r ${whereSql} ORDER BY r.created_at DESC, r.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, pageSize, offset],
+  );
+  return { items: rows.map(toListItem), total, page, perPage: pageSize, totalPages, searchTooShort };
+}
+
+export async function getResidentById(id: string): Promise<ResidentDetail | null> {
+  const rows = await query<ResidentRow>(`SELECT ${SELECT_COLUMNS} FROM residents WHERE id = $1 LIMIT 1`, [id]);
+  return rows[0] ? toResidentDetail(rows[0]) : null;
+}
+
+/** Ambil data mentah terdekripsi untuk keperluan pembaruan (tidak dikirim ke client). */
+export async function getResidentRawForForm(id: string): Promise<ResidentInput | null> {
+  const d = await getResidentById(id);
+  if (!d) return null;
+  return {
+    nik: d.nik, name: d.name, family_card: d.familyCard, gender: d.gender as ResidentInput["gender"],
+    birth_place: d.birthPlace, birth_date: d.birthDate, religion: d.religion as ResidentInput["religion"],
+    marital_status: d.maritalStatus as ResidentInput["marital_status"], education: d.education as ResidentInput["education"],
+    occupation: d.occupation as ResidentInput["occupation"], blood_type: d.bloodType as ResidentInput["blood_type"],
+    phone: d.phone, email: d.email, address: d.address, rt: d.rt, rw: d.rw,
+    hamlet: d.hamlet as ResidentInput["hamlet"], postal_code: d.postalCode,
+    residency_status: d.residencyStatus as ResidentInput["residency_status"],
+    latitude: d.latitude, longitude: d.longitude,
+  };
+}
+
+let occupationCache: { at: number; values: string[] } | null = null;
+
+export async function getOccupationOptions(): Promise<string[]> {
+  if (occupationCache && Date.now() - occupationCache.at < 5 * 60 * 1000) return occupationCache.values;
+  const rows = await query<{ occupation_enc: string }>(`SELECT DISTINCT occupation_enc FROM residents`);
+  const set = new Set<string>();
+  for (const r of rows) set.add(safeDecryptText(r.occupation_enc));
+  const known = OCCUPATIONS as readonly string[];
+  const values = [...set].filter(Boolean).sort((a, b) => {
+    const ai = known.indexOf(a);
+    const bi = known.indexOf(b);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return a.localeCompare(b);
+  });
+  occupationCache = { at: Date.now(), values };
+  return values;
+}
+
+export async function getResidentGroups() {
+  const rows = await query<{
+    gender_bidx: string; religion_bidx: string; education_bidx: string; marital_status_bidx: string;
+    hamlet_bidx: string; residency_status_bidx: string; occupation_enc: string; birth_year: number;
+  }>(`SELECT gender_bidx, religion_bidx, education_bidx, marital_status_bidx, hamlet_bidx, residency_status_bidx, occupation_enc, birth_year FROM residents`);
+
+  const labelMap = (namespace: string, values: readonly string[]) =>
+    new Map(values.map((v) => [blindIndex(namespace, v), v]));
+  const genderMap = labelMap("gender", GENDERS);
+  const religionMap = labelMap("religion", RELIGIONS);
+  const educationMap = labelMap("education", EDUCATIONS);
+  const maritalMap = labelMap("marital", MARITAL_STATUSES);
+  const hamletMap = labelMap("hamlet", HAMLETS);
+  const residencyMap = labelMap("residency", RESIDENCY_STATUSES);
+
+  const countBy = (values: readonly string[], namespace: string, pickKey: (r: typeof rows[number]) => string) => {
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      const label = new Map(values.map((v) => [blindIndex(namespace, v), v])).get(pickKey(r)) ?? "Lainnya";
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return values.map((label) => ({ label, count: counts.get(label) ?? 0 }));
+  };
+
+  const occupationCounts = new Map<string, number>();
+  const ageCounts = new Map<string, { total: number; male: number; female: number }>();
+  for (const g of RESIDENT_AGE_GROUPS) ageCounts.set(g.label, { total: 0, male: 0, female: 0 });
+  for (const r of rows) {
+    const occ = safeDecryptText(r.occupation_enc);
+    occupationCounts.set(occ, (occupationCounts.get(occ) ?? 0) + 1);
+    const age = ageFromBirthYear(r.birth_year);
+    const label = RESIDENT_AGE_GROUPS.find((g) => {
+      if (g.value === "anak") return age <= 14;
+      if (g.value === "remaja") return age >= 15 && age <= 24;
+      if (g.value === "dewasa") return age >= 25 && age <= 59;
+      return age >= 60;
+    })?.label ?? RESIDENT_AGE_GROUPS[3].label;
+    const bucket = ageCounts.get(label)!;
+    bucket.total += 1;
+    if (genderMap.get(r.gender_bidx) === "Laki-laki") bucket.male += 1;
+    else bucket.female += 1;
+  }
+
+  const gender = GENDERS.map((label) => ({ label, count: rows.filter((r) => r.gender_bidx === blindIndex("gender", label)).length }));
+  const age = RESIDENT_AGE_GROUPS.map((g) => ({ label: g.label, ...(ageCounts.get(g.label) ?? { total: 0, male: 0, female: 0 }) }));
+  const occupation = [...occupationCounts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
+  const religion = RELIGIONS.map((label) => ({ label, count: rows.filter((r) => r.religion_bidx === blindIndex("religion", label)).length }));
+  const education = countBy(EDUCATIONS, "education", (r) => r.education_bidx);
+  const marital = countBy(MARITAL_STATUSES, "marital", (r) => r.marital_status_bidx);
+  const hamlet = countBy(HAMLETS, "hamlet", (r) => r.hamlet_bidx);
+  const residency = countBy(RESIDENCY_STATUSES, "residency", (r) => r.residency_status_bidx);
+
+  // Pastikan peta label tidak dioptimalkan keluar oleh kompiler.
+  void religionMap; void educationMap; void maritalMap; void hamletMap; void residencyMap;
+
+  return { total: rows.length, gender, age, occupation, religion, education, marital, hamlet, residency };
+}
+
+export async function getResidentMapPoints() {
+  const currentYear = new Date().getFullYear();
+  // Petakan blind index ke kode pendek di SQL agar payload 25.000 titik tetap ringan.
+  const params: string[] = [];
+  const genderCases = GENDERS.map((g) => {
+    params.push(blindIndex("gender", g));
+    return `WHEN $${params.length} THEN '${g === "Laki-laki" ? "L" : "P"}'`;
+  }).join(" ");
+  const hamletCases = HAMLETS.map((h) => {
+    params.push(blindIndex("hamlet", h));
+    return `WHEN $${params.length} THEN '${h.replace("Dusun ", "")}'`;
+  }).join(" ");
+  const rows = await query<{
+    id: string; g: string; h: string; birth_year: number; latitude: number; longitude: number;
+  }>(
+    `SELECT id,
+            CASE gender_bidx ${genderCases} ELSE '?' END AS g,
+            CASE hamlet_bidx ${hamletCases} ELSE 'Lainnya' END AS h,
+            birth_year, latitude, longitude
+       FROM residents`,
+    params,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    g: r.g,
+    h: r.h,
+    a: Math.max(0, currentYear - r.birth_year),
+    lat: r.latitude,
+    lng: r.longitude,
+  }));
+}
+
+/** Detail ringkas untuk popup peta; didekripsi hanya saat titik diklik. */
+export async function getResidentMapDetail(id: string) {
+  const rows = await query<{
+    id: string; name_enc: string; nik_enc: string; gender_enc: string; hamlet_enc: string; birth_year: number;
+  }>(`SELECT id, name_enc, nik_enc, gender_enc, hamlet_enc, birth_year FROM residents WHERE id = $1 LIMIT 1`, [id]);
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    id: r.id,
+    name: safeDecryptText(r.name_enc),
+    nik: maskNik(safeDecryptText(r.nik_enc), 4),
+    gender: safeDecryptText(r.gender_enc),
+    age: ageFromBirthYear(r.birth_year),
+    hamlet: safeDecryptText(r.hamlet_enc),
+  };
+}
+
+export async function getResidentStatsSummary() {
+  const currentYear = new Date().getFullYear();
+  const male = blindIndex("gender", "Laki-laki");
+  const female = blindIndex("gender", "Perempuan");
+  const rows = await query<{
+    total: number; kk: number; male: number; female: number; anak: number; remaja: number; dewasa: number; lansia: number;
+  }>(
+    `SELECT COUNT(*)::int AS total,
+            COUNT(DISTINCT family_card_bidx)::int AS kk,
+            COUNT(*) FILTER (WHERE gender_bidx = $1)::int AS male,
+            COUNT(*) FILTER (WHERE gender_bidx = $2)::int AS female,
+            COUNT(*) FILTER (WHERE birth_year >= $3)::int AS anak,
+            COUNT(*) FILTER (WHERE birth_year BETWEEN $4 AND $5)::int AS remaja,
+            COUNT(*) FILTER (WHERE birth_year BETWEEN $6 AND $7)::int AS dewasa,
+            COUNT(*) FILTER (WHERE birth_year <= $8)::int AS lansia
+       FROM residents`,
+    [male, female, currentYear - 14, currentYear - 24, currentYear - 15, currentYear - 59, currentYear - 25, currentYear - 60],
+  );
+  const r = rows[0] ?? { total: 0, kk: 0, male: 0, female: 0, anak: 0, remaja: 0, dewasa: 0, lansia: 0 };
+  return {
+    total: r.total, kk: r.kk, male: r.male, female: r.female,
+    age: [
+      { label: RESIDENT_AGE_GROUPS[0].label, count: r.anak },
+      { label: RESIDENT_AGE_GROUPS[1].label, count: r.remaja },
+      { label: RESIDENT_AGE_GROUPS[2].label, count: r.dewasa },
+      { label: RESIDENT_AGE_GROUPS[3].label, count: r.lansia },
+    ],
+  };
+}
