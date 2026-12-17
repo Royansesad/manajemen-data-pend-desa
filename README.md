@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sistem Informasi Desa Sukamaju
 
-## Getting Started
+Aplikasi manajemen data desa/kelurahan berbasis Next.js 16 (App Router, React 19, TypeScript, Tailwind CSS v4) dengan database Neon PostgreSQL. Semua data pribadi dan gambar disimpan terenkripsi dan didekripsi di server saat dibaca.
 
-First, run the development server:
+## Fitur utama
+
+- **Dashboard** statistik penduduk, surat, berita, dan aset.
+- **Data penduduk** 25.000 dummy: daftar, pencarian, filter, tambah/ubah/hapus, detail, analisis kelompok, dan peta sebaran 25.000 titik.
+- **Surat** pengajuan, proses, persetujuan/penolakan, nomor surat otomatis, dan unduh PDF.
+- **Berita** admin dan portal publik `/berita` dengan gambar sampul terenkripsi.
+- **Aset desa** dengan peta lokasi, riwayat perubahan, dan pencarian.
+- **Pengguna & hak akses**: `super_admin`, `admin`, `petugas`.
+- **Keamanan**: AES-256-GCM, blind index HMAC-SHA256, bcrypt, sesi database, rate limit login, CSP, dan header keamanan.
+
+## Prasyarat
+
+- Node.js 20.12 atau lebih baru
+- Database Neon PostgreSQL (atau PostgreSQL biasa)
+
+## Menjalankan cepat
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # lalu isi DATABASE_URL dan APP_ENCRYPTION_KEY
+npm run db:setup             # buat tabel dan indeks
+npm run db:seed              # isi data dummy (25.000 penduduk, dll.)
+npm run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://127.0.0.1:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Akun demo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Peran | Email | Kata sandi |
+| --- | --- | --- |
+| Super Admin | `superadmin@desa.id` | `SuperAdmin#2026` |
+| Admin | `admin@desa.id` | `AdminDesa#2026` |
+| Petugas | `petugas@desa.id` | `PetugasDesa#2026` |
 
-## Learn More
+Akun ini dibuat oleh `npm run db:seed` untuk data dummy. Ganti kata sandi sebelum dipakai di produksi.
 
-To learn more about Next.js, take a look at the following resources:
+## Perintah
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run dev` | Server pengembangan |
+| `npm run build` | Build produksi |
+| `npm run start` | Server produksi |
+| `npm run lint` | Pemeriksaan ESLint |
+| `npm run typecheck` | Pemeriksaan TypeScript |
+| `npm run db:setup` | Jalankan `db/schema.sql` |
+| `npm run db:seed` | Isi ulang data dummy (mengosongkan semua tabel) |
+| `npm run db:benchmark` | Uji kecepatan baca data terenkripsi |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Dokumentasi
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [docs/INSTALLATION.md](docs/INSTALLATION.md) — instalasi dan konfigurasi
+- [docs/FEATURES.md](docs/FEATURES.md) — penjelasan fitur dan peran
+- [docs/DATABASE.md](docs/DATABASE.md) — struktur tabel dan data dummy
+- [docs/SECURITY.md](docs/SECURITY.md) — enkripsi, sesi, dan hak akses
+- [docs/PRESENTATION.md](docs/PRESENTATION.md) — materi presentasi dan tanya jawab
+- [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) — skrip video demonstrasi

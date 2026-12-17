@@ -147,8 +147,16 @@ export async function listResidents(filters: ResidentFilters) {
   if (filters.hamlet && (HAMLETS as readonly string[]).includes(filters.hamlet)) add("r.hamlet_bidx = ?", blindIndex("hamlet", filters.hamlet));
   switch (filters.age) {
     case "anak": where.push(`r.birth_year >= ${currentYear - 14}`); break;
-    case "remaja": add("r.birth_year BETWEEN ?", currentYear - 24); params.push(currentYear - 15); where.push(`r.birth_year <= $${params.length}`); break;
-    case "dewasa": add("r.birth_year BETWEEN ?", currentYear - 59); params.push(currentYear - 25); where.push(`r.birth_year <= $${params.length}`); break;
+    case "remaja": {
+      params.push(currentYear - 24, currentYear - 15);
+      where.push(`r.birth_year BETWEEN $${params.length - 1} AND $${params.length}`);
+      break;
+    }
+    case "dewasa": {
+      params.push(currentYear - 59, currentYear - 25);
+      where.push(`r.birth_year BETWEEN $${params.length - 1} AND $${params.length}`);
+      break;
+    }
     case "lansia": where.push(`r.birth_year <= ${currentYear - 60}`); break;
     default: break;
   }
@@ -213,10 +221,26 @@ export async function getOccupationOptions(): Promise<string[]> {
 }
 
 export async function getResidentGroups() {
-  const rows = await query<{
-    gender_bidx: string; religion_bidx: string; education_bidx: string; marital_status_bidx: string;
-    hamlet_bidx: string; residency_status_bidx: string; occupation_enc: string; birth_year: number;
-  }>(`SELECT gender_bidx, religion_bidx, education_bidx, marital_status_bidx, hamlet_bidx, residency_status_bidx, occupation_enc, birth_year FROM residents`);
+  const currentYear = new Date().getFullYear();
+  // Agregasi di SQL: hasil hanya puluhan/ratusan baris, bukan 25.000 baris penuh.
+  const [rows, occupationSamples] = await Promise.all([
+    query<{
+      gender_bidx: string; religion_bidx: string; education_bidx: string; marital_status_bidx: string;
+      hamlet_bidx: string; residency_status_bidx: string; occupation_bidx: string; age_bucket: number; total: number;
+    }>(
+      `SELECT gender_bidx, religion_bidx, education_bidx, marital_status_bidx, hamlet_bidx, residency_status_bidx,
+              occupation_bidx,
+              CASE WHEN birth_year >= $1 THEN 0 WHEN birth_year >= $2 THEN 1 WHEN birth_year >= $3 THEN 2 ELSE 3 END AS age_bucket,
+              COUNT(*)::int AS total
+         FROM residents
+        GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`,
+      [currentYear - 14, currentYear - 24, currentYear - 59],
+    ),
+    query<{ occupation_bidx: string; occupation_enc: string }>(
+      `SELECT DISTINCT ON (occupation_bidx) occupation_bidx, occupation_enc FROM residents`,
+    ),
+  ]);
+  const occupationLabelByBidx = new Map(occupationSamples.map((s) => [s.occupation_bidx, safeDecryptText(s.occupation_enc)]));
 
   const labelMap = (namespace: string, values: readonly string[]) =>
     new Map(values.map((v) => [blindIndex(namespace, v), v]));
@@ -227,47 +251,56 @@ export async function getResidentGroups() {
   const hamletMap = labelMap("hamlet", HAMLETS);
   const residencyMap = labelMap("residency", RESIDENCY_STATUSES);
 
-  const countBy = (values: readonly string[], namespace: string, pickKey: (r: typeof rows[number]) => string) => {
-    const counts = new Map<string, number>();
-    for (const r of rows) {
-      const label = new Map(values.map((v) => [blindIndex(namespace, v), v])).get(pickKey(r)) ?? "Lainnya";
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    return values.map((label) => ({ label, count: counts.get(label) ?? 0 }));
-  };
-
+  const genderCounts = new Map<string, number>();
+  const religionCounts = new Map<string, number>();
+  const educationCounts = new Map<string, number>();
+  const maritalCounts = new Map<string, number>();
+  const hamletCounts = new Map<string, number>();
+  const residencyCounts = new Map<string, number>();
   const occupationCounts = new Map<string, number>();
   const ageCounts = new Map<string, { total: number; male: number; female: number }>();
   for (const g of RESIDENT_AGE_GROUPS) ageCounts.set(g.label, { total: 0, male: 0, female: 0 });
+
+  let totalResidents = 0;
   for (const r of rows) {
-    const occ = safeDecryptText(r.occupation_enc);
-    occupationCounts.set(occ, (occupationCounts.get(occ) ?? 0) + 1);
-    const age = ageFromBirthYear(r.birth_year);
-    const label = RESIDENT_AGE_GROUPS.find((g) => {
-      if (g.value === "anak") return age <= 14;
-      if (g.value === "remaja") return age >= 15 && age <= 24;
-      if (g.value === "dewasa") return age >= 25 && age <= 59;
-      return age >= 60;
-    })?.label ?? RESIDENT_AGE_GROUPS[3].label;
-    const bucket = ageCounts.get(label)!;
-    bucket.total += 1;
-    if (genderMap.get(r.gender_bidx) === "Laki-laki") bucket.male += 1;
-    else bucket.female += 1;
+    const n = r.total;
+    totalResidents += n;
+    const genderLabel = genderMap.get(r.gender_bidx);
+    if (genderLabel) genderCounts.set(genderLabel, (genderCounts.get(genderLabel) ?? 0) + n);
+    const religionLabel = religionMap.get(r.religion_bidx);
+    if (religionLabel) religionCounts.set(religionLabel, (religionCounts.get(religionLabel) ?? 0) + n);
+    const educationLabel = educationMap.get(r.education_bidx);
+    if (educationLabel) educationCounts.set(educationLabel, (educationCounts.get(educationLabel) ?? 0) + n);
+    const maritalLabel = maritalMap.get(r.marital_status_bidx);
+    if (maritalLabel) maritalCounts.set(maritalLabel, (maritalCounts.get(maritalLabel) ?? 0) + n);
+    const hamletLabel = hamletMap.get(r.hamlet_bidx);
+    if (hamletLabel) hamletCounts.set(hamletLabel, (hamletCounts.get(hamletLabel) ?? 0) + n);
+    const residencyLabel = residencyMap.get(r.residency_status_bidx);
+    if (residencyLabel) residencyCounts.set(residencyLabel, (residencyCounts.get(residencyLabel) ?? 0) + n);
+
+    const occLabel = occupationLabelByBidx.get(r.occupation_bidx) ?? "Lainnya";
+    occupationCounts.set(occLabel, (occupationCounts.get(occLabel) ?? 0) + n);
+
+    const bucket = ageCounts.get(RESIDENT_AGE_GROUPS[Math.min(Math.max(r.age_bucket, 0), 3)].label)!;
+    bucket.total += n;
+    if (genderLabel === "Laki-laki") bucket.male += n;
+    else bucket.female += n;
   }
 
-  const gender = GENDERS.map((label) => ({ label, count: rows.filter((r) => r.gender_bidx === blindIndex("gender", label)).length }));
-  const age = RESIDENT_AGE_GROUPS.map((g) => ({ label: g.label, ...(ageCounts.get(g.label) ?? { total: 0, male: 0, female: 0 }) }));
-  const occupation = [...occupationCounts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count);
-  const religion = RELIGIONS.map((label) => ({ label, count: rows.filter((r) => r.religion_bidx === blindIndex("religion", label)).length }));
-  const education = countBy(EDUCATIONS, "education", (r) => r.education_bidx);
-  const marital = countBy(MARITAL_STATUSES, "marital", (r) => r.marital_status_bidx);
-  const hamlet = countBy(HAMLETS, "hamlet", (r) => r.hamlet_bidx);
-  const residency = countBy(RESIDENCY_STATUSES, "residency", (r) => r.residency_status_bidx);
+  const fromCounts = (values: readonly string[], counts: Map<string, number>) =>
+    values.map((label) => ({ label, count: counts.get(label) ?? 0 }));
 
-  // Pastikan peta label tidak dioptimalkan keluar oleh kompiler.
-  void religionMap; void educationMap; void maritalMap; void hamletMap; void residencyMap;
-
-  return { total: rows.length, gender, age, occupation, religion, education, marital, hamlet, residency };
+  return {
+    total: totalResidents,
+    gender: fromCounts(GENDERS, genderCounts),
+    age: RESIDENT_AGE_GROUPS.map((g) => ({ label: g.label, ...(ageCounts.get(g.label) ?? { total: 0, male: 0, female: 0 }) })),
+    occupation: [...occupationCounts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
+    religion: fromCounts(RELIGIONS, religionCounts),
+    education: fromCounts(EDUCATIONS, educationCounts),
+    marital: fromCounts(MARITAL_STATUSES, maritalCounts),
+    hamlet: fromCounts(HAMLETS, hamletCounts),
+    residency: fromCounts(RESIDENCY_STATUSES, residencyCounts),
+  };
 }
 
 export async function getResidentMapPoints() {

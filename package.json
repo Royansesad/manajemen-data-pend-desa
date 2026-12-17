@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx scripts/setup-db.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "db:benchmark": "tsx scripts/benchmark.ts"
+    "db:benchmark": "tsx --conditions=react-server scripts/benchmark.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
