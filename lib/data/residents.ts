@@ -204,7 +204,10 @@ let occupationCache: { at: number; values: string[] } | null = null;
 
 export async function getOccupationOptions(): Promise<string[]> {
   if (occupationCache && Date.now() - occupationCache.at < 5 * 60 * 1000) return occupationCache.values;
-  const rows = await query<{ occupation_enc: string }>(`SELECT DISTINCT occupation_enc FROM residents`);
+  // Ciphertext berbeda untuk nilai sama, jadi DISTINCT harus memakai blind index.
+  const rows = await query<{ occupation_bidx: string; occupation_enc: string }>(
+    `SELECT DISTINCT ON (occupation_bidx) occupation_bidx, occupation_enc FROM residents`,
+  );
   const set = new Set<string>();
   for (const r of rows) set.add(safeDecryptText(r.occupation_enc));
   const known = OCCUPATIONS as readonly string[];
@@ -333,6 +336,97 @@ export async function getResidentMapPoints() {
     lat: r.latitude,
     lng: r.longitude,
   }));
+}
+
+/** Clustering dilakukan di SQL per sel grid sesuai zoom agar respons peta tetap kecil. */
+export async function getResidentMapView(input: {
+  bounds: { west: number; south: number; east: number; north: number };
+  zoom: number;
+  gender?: string;
+  hamlet?: string;
+}) {
+  const currentYear = new Date().getFullYear();
+  const zoom = Math.min(Math.max(Math.round(input.zoom), 5), 19);
+  const cellPx = zoom >= 17 ? 14 : zoom >= 15 ? 32 : 56;
+  const cellDeg = (360 / (256 * 2 ** zoom)) * cellPx;
+  const latStep = cellDeg;
+  const lngStep = cellDeg / Math.max(Math.cos((((input.bounds.south + input.bounds.north) / 2) * Math.PI) / 180), 0.2);
+
+  const filterSql: string[] = [];
+  const filterParams: unknown[] = [];
+  const addFilter = (sql: string, value: unknown) => {
+    filterParams.push(value);
+    filterSql.push(sql.replace("?", `$${filterParams.length}`));
+  };
+  if (input.gender === "L" || input.gender === "P") {
+    addFilter("gender_bidx = ?", blindIndex("gender", input.gender === "L" ? "Laki-laki" : "Perempuan"));
+  }
+  if (input.hamlet) {
+    const full = HAMLETS.find((h) => h === input.hamlet || h.replace("Dusun ", "") === input.hamlet);
+    if (full) addFilter("hamlet_bidx = ?", blindIndex("hamlet", full));
+  }
+  const filterWhere = filterSql.length ? `WHERE ${filterSql.join(" AND ")}` : "";
+  const clusterFilter = filterSql.length
+    ? `AND ${filterSql.map((s) => s.replace(/\$(\d+)/g, (_, n: string) => `$${Number(n) + 6}`)).join(" AND ")}`
+    : "";
+
+  const genderCode = new Map(GENDERS.map((g) => [blindIndex("gender", g), g === "Laki-laki" ? "L" : "P"]));
+  const hamletCode = new Map(HAMLETS.map((h) => [blindIndex("hamlet", h), h.replace("Dusun ", "")]));
+  const { west, south, east, north } = input.bounds;
+  const clusterParams = [south, north, west, east, latStep, lngStep, ...filterParams];
+
+  const [rows, summaryRows] = await Promise.all([
+    query<{
+      n: number; lat: number; lng: number; sample_id: string; gender_bidx: string; hamlet_bidx: string; birth_year: number;
+    }>(
+      `SELECT COUNT(*)::int AS n,
+              AVG(latitude) AS lat,
+              AVG(longitude) AS lng,
+              MIN(id::text) AS sample_id,
+              MIN(gender_bidx) AS gender_bidx,
+              MIN(hamlet_bidx) AS hamlet_bidx,
+              MIN(birth_year)::int AS birth_year
+         FROM residents
+        WHERE latitude BETWEEN $1 AND $2
+          AND longitude BETWEEN $3 AND $4
+          ${clusterFilter}
+        GROUP BY floor(latitude / $5), floor(longitude / $6)`,
+      clusterParams,
+    ),
+    query<{
+      total_all: number; total: number; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null;
+    }>(
+      `SELECT (SELECT COUNT(*)::int FROM residents) AS total_all,
+              COUNT(*)::int AS total,
+              MIN(latitude) AS min_lat, MAX(latitude) AS max_lat,
+              MIN(longitude) AS min_lng, MAX(longitude) AS max_lng
+         FROM residents ${filterWhere}`,
+      filterParams,
+    ),
+  ]);
+
+  const round6 = (v: number) => Math.round(v * 1e6) / 1e6;
+  const clusters = rows.map((r) => {
+    const base = { lat: round6(r.lat), lng: round6(r.lng), count: r.n };
+    if (r.n !== 1) return base;
+    return {
+      ...base,
+      id: r.sample_id,
+      g: genderCode.get(r.gender_bidx) ?? "?",
+      h: hamletCode.get(r.hamlet_bidx) ?? "Lainnya",
+      a: Math.max(0, currentYear - r.birth_year),
+    };
+  });
+  const summary = summaryRows[0];
+  const bounds = summary && summary.min_lat != null && summary.max_lat != null && summary.min_lng != null && summary.max_lng != null
+    ? { minLat: summary.min_lat, minLng: summary.min_lng, maxLat: summary.max_lat, maxLng: summary.max_lng }
+    : null;
+  return {
+    clusters,
+    total: summary?.total ?? 0,
+    totalAll: summary?.total_all ?? 0,
+    bounds,
+  };
 }
 
 /** Detail ringkas untuk popup peta; didekripsi hanya saat titik diklik. */

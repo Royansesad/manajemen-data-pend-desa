@@ -6,14 +6,23 @@ declare global {
 
 export function getPool(): Pool {
   if (!globalThis.__desaPool) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL belum diatur.");
+    const rawConnectionString = process.env.DATABASE_URL;
+    if (!rawConnectionString) throw new Error("DATABASE_URL belum diatur.");
     // Verifikasi sertifikat TLS tetap aktif bila URL meminta SSL (mis. Neon sslmode=require).
     let wantsSsl = false;
+    let connectionString = rawConnectionString;
     try {
-      const url = new URL(connectionString);
+      const url = new URL(rawConnectionString);
       const sslMode = url.searchParams.get("sslmode")?.toLowerCase();
+      const libpqCompat = url.searchParams.get("uselibpqcompat")?.toLowerCase() === "true";
       wantsSsl = sslMode === "require" || sslMode === "verify-ca" || sslMode === "verify-full" || url.searchParams.get("ssl") === "true";
+      // Driver pg memperlakukan require/verify-ca sebagai verify-full dan memberi peringatan.
+      // Tulis eksplisit agar perilaku sama tanpa peringatan.
+      if (!libpqCompat && (sslMode === "require" || sslMode === "verify-ca")) {
+        connectionString = rawConnectionString.replace(/([?&]sslmode=)(require|verify-ca)(?=&|$)/i, "$1verify-full");
+      } else if (!libpqCompat && sslMode === "prefer") {
+        connectionString = `${rawConnectionString}${rawConnectionString.includes("?") ? "&" : "?"}uselibpqcompat=true`;
+      }
     } catch {
       wantsSsl = false;
     }

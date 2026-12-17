@@ -14,7 +14,7 @@ npm install
 
 ## 3. Siapkan database
 
-1. Buat proyek di Neon dan salin connection string endpoint **pooler** dengan `sslmode=require`.
+1. Buat proyek di Neon dan salin connection string endpoint **pooler** dengan `sslmode=verify-full` (`sslmode=require` tetap didukung dan diperlakukan sama).
 2. Salin template environment:
 
 ```bash

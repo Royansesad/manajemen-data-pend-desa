@@ -160,7 +160,7 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
               <button type="button" onClick={() => setOpen(true)} aria-label="Buka menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-forest lg:hidden">
                 <Menu size={19} />
               </button>
-              <div className="hidden min-w-0 sm:block">
+              <div className="hidden min-w-0 sm:block md:hidden lg:block">
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-moss">Ruang Kerja Desa</p>
                 <p className="truncate text-[13px] font-medium text-ink">{today}</p>
               </div>

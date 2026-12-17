@@ -14,7 +14,7 @@ const TABS = [
 export function ResidentTabs() {
   const pathname = usePathname();
   return (
-    <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-[#ece8df] p-1.5">
+    <div className="mb-5 flex flex-wrap gap-1.5 rounded-2xl border border-line bg-[#ece8df] p-1.5">
       {TABS.map((tab) => {
         const active = tab.href === "/dashboard/penduduk" ? pathname === tab.href : pathname.startsWith(tab.href);
         const Icon = tab.icon;
