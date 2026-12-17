@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Newspaper, Pin, Save, X } from "lucide-react";
 import { SubmitButton } from "@/components/action-forms";
@@ -13,14 +13,32 @@ export type NewsFormValues = {
 };
 
 export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "edit"; id?: string; initial?: NewsFormValues; canPublish: boolean }) {
-  const data = initial ?? { title: "", excerpt: "", content: "", category: "Pengumuman", status: "draft" as const, is_pinned: false, coverMediaId: null };
+  const base: NewsFormValues = initial ?? { title: "", excerpt: "", content: "", category: "Pengumuman", status: "draft", is_pinned: false, coverMediaId: null };
   const action = mode === "edit" && id ? updateNews.bind(null, id) : createNews;
   const [state, formAction] = useActionState(action, undefined);
+  const data: NewsFormValues = state?.values ? ({ ...base, ...state.values } as NewsFormValues) : base;
+  const isPinned = state?.values ? state.values.is_pinned === "on" : base.is_pinned;
   const [preview, setPreview] = useState<string | null>(null);
   const existingCover = data.coverMediaId;
   const [removeCover, setRemoveCover] = useState(false);
   const [fileLabel, setFileLabel] = useState("");
+  const coverFileRef = useRef<File | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const e = state?.errors;
+
+  useEffect(() => {
+    if (!state || state.ok) return;
+    const input = coverInputRef.current;
+    const file = coverFileRef.current;
+    if (!input || !file || (input.files && input.files.length > 0)) return;
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+    } catch {
+      // Browser tidak mendukung pemulihan berkas; pengguna perlu memilih ulang.
+    }
+  }, [state]);
 
   return (
     <form action={formAction} className="grid items-start gap-5 xl:grid-cols-[1fr_21rem]">
@@ -41,7 +59,7 @@ export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "
             </Field>
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
               <Field label="Kategori informasi" htmlFor="category" error={e?.category} required>
-                <select id="category" name="category" defaultValue={data.category} className={selectCls} style={selectStyle}>
+                <select key={`category-${data.category}`} id="category" name="category" defaultValue={data.category} className={selectCls} style={selectStyle}>
                   {NEWS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </Field>
@@ -68,9 +86,11 @@ export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "
             <div>
               <Field label="Unggah gambar baru" htmlFor="cover" error={e?.cover} hint="Kosongkan jika tidak ingin mengganti gambar.">
                 <input
+                  ref={coverInputRef}
                   id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp"
                   onChange={(ev) => {
                     const file = ev.target.files?.[0];
+                    coverFileRef.current = file ?? null;
                     if (!file) { setPreview(null); setFileLabel(""); return; }
                     setFileLabel(`${file.name} · ${(file.size / 1024).toFixed(0)} KB`);
                     setPreview(URL.createObjectURL(file));
@@ -94,7 +114,7 @@ export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={preview} alt="Pratinjau gambar baru" className="h-full w-full object-cover" />
-                  <button type="button" onClick={() => { setPreview(null); setFileLabel(""); const input = document.getElementById("cover") as HTMLInputElement | null; if (input) input.value = ""; }} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-forest-deep/75 text-white hover:bg-forest-deep" aria-label="Batalkan gambar baru"><X size={14} /></button>
+                  <button type="button" onClick={() => { coverFileRef.current = null; setPreview(null); setFileLabel(""); const input = document.getElementById("cover") as HTMLInputElement | null; if (input) input.value = ""; }} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-forest-deep/75 text-white hover:bg-forest-deep" aria-label="Batalkan gambar baru"><X size={14} /></button>
                 </>
               ) : existingCover && !removeCover ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -116,13 +136,13 @@ export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "
           {canPublish ? (
             <div className="mt-4 space-y-4">
               <Field label="Status berita" htmlFor="status" error={e?.status}>
-                <select id="status" name="status" defaultValue={data.status} className={selectCls} style={selectStyle}>
+                <select key={`status-${data.status}`} id="status" name="status" defaultValue={data.status} className={selectCls} style={selectStyle}>
                   <option value="draft">Draf — belum tampil di portal publik</option>
                   <option value="published">Publikasikan — tampil di portal berita</option>
                 </select>
               </Field>
               <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-[#faf8f3] p-3">
-                <input type="checkbox" name="is_pinned" defaultChecked={data.is_pinned} className="mt-0.5 h-4 w-4 accent-[#10392c]" />
+                <input type="checkbox" name="is_pinned" defaultChecked={isPinned} className="mt-0.5 h-4 w-4 accent-[#10392c]" />
                 <span>
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><Pin size={13} className="text-clay" /> Sematkan di bagian atas</span>
                   <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">Berita tersemat tampil lebih dulu di portal publik.</span>

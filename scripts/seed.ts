@@ -11,6 +11,7 @@ import type { PoolClient } from "pg";
 import {
   blindIndex, encryptBuffer, encryptText, searchTokens,
 } from "../lib/crypto";
+import { deleteEncryptedObject, putEncryptedObject } from "../lib/storage";
 import {
   ASSET_CATEGORIES, BLOOD_TYPES,
   HAMLETS, HAMLET_CENTERS, LETTER_TYPES, OCCUPATIONS,
@@ -131,8 +132,11 @@ async function main() {
   const started = Date.now();
   console.log("Menyiapkan data dummy (fiktif)…");
 
+  let oldMediaNames: string[] = [];
   try {
     await client.query("BEGIN");
+    const oldMedia = await client.query<{ stored_name: string }>("SELECT stored_name FROM media_files");
+    oldMediaNames = oldMedia.rows.map((r) => r.stored_name);
     await client.query("TRUNCATE asset_history, activity_logs, login_attempts, news, letters, assets, residents, media_files, sessions, users RESTART IDENTITY CASCADE");
     await client.query("SELECT setval('letter_number_seq', 1, false)");
 
@@ -283,10 +287,11 @@ async function main() {
       const detected = detectImage(buffer);
       const id = crypto.randomUUID();
       const stored = `${id}_${detected.ext}.enc`;
+      await putEncryptedObject(stored, encryptBuffer(buffer));
       await client.query(
-        `INSERT INTO media_files (id, stored_name, original_name_enc, mime_type, size_bytes, data_enc, is_public, purpose, uploaded_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,'news',$8)`,
-        [id, stored, encryptText(coverFiles[i]), detected.mime, buffer.length, encryptBuffer(buffer), true, userIds.admin],
+        `INSERT INTO media_files (id, stored_name, original_name_enc, mime_type, size_bytes, is_public, purpose, uploaded_by)
+         VALUES ($1,$2,$3,$4,$5,$6,'news',$7)`,
+        [id, stored, encryptText(coverFiles[i]), detected.mime, buffer.length, true, userIds.admin],
       );
       mediaIds.push(id);
     }
@@ -387,6 +392,7 @@ async function main() {
     console.log(`  ✓ ${ASSET_COUNT.toLocaleString("id-ID")} aset + ${historyRows.length.toLocaleString("id-ID")} riwayat`);
 
     await client.query("COMMIT");
+    for (const name of oldMediaNames) await deleteEncryptedObject(name).catch(() => undefined);
     console.log(`Selesai dalam ${((Date.now() - started) / 1000).toFixed(1)} detik.`);
   } catch (err) {
     await client.query("ROLLBACK").catch(() => undefined);

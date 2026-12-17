@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ExternalLink, FileText, LayoutDashboard, LockKeyhole, LogOut, MapPinned, Menu, Newspaper,
+  ExternalLink, FileText, KeyRound, LayoutDashboard, LockKeyhole, LogOut, MapPinned, Menu, Newspaper,
   PackageOpen, ShieldCheck, UsersRound, X, type LucideIcon,
 } from "lucide-react";
 import { logoutAction } from "@/lib/actions/auth";
@@ -181,8 +181,11 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
                   <span className="block max-w-[10rem] truncate text-[13px] font-semibold text-ink">{user.name}</span>
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-moss">{ROLE_LABELS[user.role]}</span>
                 </span>
+                <Link href="/dashboard/akun" title="Ganti kata sandi" aria-label="Ganti kata sandi" className="flex h-8 w-8 items-center justify-center rounded-xl text-muted transition hover:bg-mist hover:text-ink">
+                  <KeyRound size={15} />
+                </Link>
                 <form action={logoutAction}>
-                  <button type="submit" title="Keluar" aria-label="Keluar dari akun" className="ml-1 flex h-8 w-8 items-center justify-center rounded-xl text-muted transition hover:bg-[#fbe6df] hover:text-[#963c22]">
+                  <button type="submit" title="Keluar" aria-label="Keluar dari akun" className="flex h-8 w-8 items-center justify-center rounded-xl text-muted transition hover:bg-[#fbe6df] hover:text-[#963c22]">
                     <LogOut size={15} />
                   </button>
                 </form>

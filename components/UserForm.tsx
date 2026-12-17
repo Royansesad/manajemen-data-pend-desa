@@ -11,10 +11,13 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS, ROLES, type Role } from "@/lib/constant
 export type UserFormValues = { name: string; email: string; role: Role; isActive: boolean };
 
 export function UserForm({ mode, id, initial, isSelf = false }: { mode: "create" | "edit"; id?: string; initial?: UserFormValues; isSelf?: boolean }) {
-  const data = initial ?? { name: "", email: "", role: "petugas" as Role, isActive: true };
+  const base: UserFormValues = initial ?? { name: "", email: "", role: "petugas", isActive: true };
   const action = mode === "edit" ? updateUser : createUser;
   const [state, formAction] = useActionState(action, undefined);
-  const [role, setRole] = useState<Role>(data.role);
+  const data: UserFormValues = state?.values ? ({ ...base, ...state.values } as UserFormValues) : base;
+  const isActive = state?.values ? state.values.is_active === "on" : base.isActive;
+  const [role, setRole] = useState<Role>(base.role);
+  const shownRole: Role = state?.values ? data.role : role;
   const e = state?.errors;
 
   return (
@@ -52,7 +55,8 @@ export function UserForm({ mode, id, initial, isSelf = false }: { mode: "create"
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Peran pengguna" htmlFor="role" error={e?.role} required>
               <select
-                id="role" name="role" value={role}
+                key={`role-${data.role}`}
+                id="role" name="role" defaultValue={data.role}
                 onChange={(ev) => setRole(ev.target.value as Role)}
                 className={selectCls} style={selectStyle}
               >
@@ -60,7 +64,7 @@ export function UserForm({ mode, id, initial, isSelf = false }: { mode: "create"
               </select>
             </Field>
             <div className="flex items-start rounded-xl border border-line bg-[#faf8f3] p-3.5">
-              <p className="text-xs leading-relaxed text-muted"><span className="font-semibold text-ink">{ROLE_LABELS[role]}.</span> {ROLE_DESCRIPTIONS[role]}</p>
+              <p className="text-xs leading-relaxed text-muted"><span className="font-semibold text-ink">{ROLE_LABELS[shownRole]}.</span> {ROLE_DESCRIPTIONS[shownRole]}</p>
             </div>
           </div>
 
@@ -74,6 +78,7 @@ export function UserForm({ mode, id, initial, isSelf = false }: { mode: "create"
             >
               <input
                 id="password" name="password" type="password" autoComplete="new-password"
+                defaultValue={state?.values?.password ?? ""}
                 required={mode === "create"} minLength={mode === "create" ? 10 : undefined} maxLength={128}
                 placeholder={mode === "create" ? "Contoh: PetugasBaru#2026" : "Kosongkan jika tetap"} className={inputCls}
               />
@@ -82,7 +87,7 @@ export function UserForm({ mode, id, initial, isSelf = false }: { mode: "create"
 
           <div className="mt-5 border-t border-line pt-5">
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-[#faf8f3] p-3.5">
-              <input type="checkbox" name="is_active" defaultChecked={data.isActive} className="mt-0.5 h-4 w-4 accent-[#10392c]" />
+              <input type="checkbox" name="is_active" defaultChecked={isActive} className="mt-0.5 h-4 w-4 accent-[#10392c]" />
               <span>
                 <span className="block text-[13px] font-semibold text-ink">Akun aktif</span>
                 <span className="mt-0.5 block text-[11px] leading-relaxed text-muted">

@@ -15,10 +15,13 @@ type Change = { label: string; oldValue: string; newValue: string };
 
 const CONDITION_LABEL: Record<string, string> = { baik: "Baik", rusak_ringan: "Rusak Ringan", rusak_berat: "Rusak Berat" };
 
-function readForm(formData: FormData) {
-  return Object.fromEntries(
-    ["code", "name", "category", "condition", "quantity", "unit", "location_name", "latitude", "longitude", "acquisition_date", "notes"].map((k) => [k, formData.get(k) ?? ""]),
-  );
+const ASSET_FIELDS = [
+  "code", "name", "category", "condition", "quantity", "unit", "location_name", "latitude", "longitude",
+  "acquisition_date", "notes",
+] as const;
+
+function readForm(formData: FormData): Record<string, string> {
+  return Object.fromEntries(ASSET_FIELDS.map((k) => [k, String(formData.get(k) ?? "")] as [string, string]));
 }
 
 function displayFields(d: AssetData): Record<string, string> {
@@ -40,10 +43,11 @@ function buildChanges(oldData: AssetData, newData: AssetData): Change[] {
 }
 
 export async function createAsset(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const values = readForm(formData);
   let user;
-  try { user = await requireActionPermission("assets.create"); } catch (err) { return { ok: false, message: safeActionMessage(err) }; }
-  const parsed = assetSchema.safeParse(readForm(formData));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset." };
+  try { user = await requireActionPermission("assets.create"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
+  const parsed = assetSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset.", values };
   const d = parsed.data;
   const id = crypto.randomUUID();
   const codeIdx = blindIndex("asset_code", d.code);
@@ -70,25 +74,26 @@ export async function createAsset(_prev: ActionState, formData: FormData): Promi
     await logActivity({ userId: user.id, actorName: user.name, action: "create", entity: "asset", entityId: id, detail: `Menambah aset ${d.code}` });
   } catch (err) {
     if (pgCode(err) === "23505" || (err instanceof Error && err.message.startsWith("Kode aset"))) {
-      return { ok: false, errors: { code: "Kode aset sudah digunakan. Gunakan kode lain." }, message: "Data aset gagal disimpan." };
+      return { ok: false, errors: { code: "Kode aset sudah digunakan. Gunakan kode lain." }, message: "Data aset gagal disimpan.", values };
     }
-    return { ok: false, message: safeActionMessage(err) };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/aset?pesan=ditambahkan");
 }
 
 export async function updateAsset(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const values = readForm(formData);
   let user;
-  try { user = await requireActionPermission("assets.edit"); } catch (err) { return { ok: false, message: safeActionMessage(err) }; }
-  if (!isUuid(id)) return { ok: false, message: "Aset tidak ditemukan." };
-  const parsed = assetSchema.safeParse(readForm(formData));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset." };
+  try { user = await requireActionPermission("assets.edit"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
+  if (!isUuid(id)) return { ok: false, message: "Aset tidak ditemukan.", values };
+  const parsed = assetSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset.", values };
   const d = parsed.data;
 
   try {
     const oldRaw = await getAssetRawForForm(id);
-    if (!oldRaw) return { ok: false, message: "Aset tidak ditemukan." };
+    if (!oldRaw) return { ok: false, message: "Aset tidak ditemukan.", values };
     const oldData = assetSchema.parse(oldRaw);
     const changes = buildChanges(oldData, d);
     const codeIdx = blindIndex("asset_code", d.code);
@@ -115,9 +120,9 @@ export async function updateAsset(id: string, _prev: ActionState, formData: Form
     await logActivity({ userId: user.id, actorName: user.name, action: "update", entity: "asset", entityId: id, detail: `Memperbarui aset ${d.code}` });
   } catch (err) {
     if (pgCode(err) === "23505" || (err instanceof Error && err.message.startsWith("Kode aset"))) {
-      return { ok: false, errors: { code: "Kode aset sudah digunakan. Gunakan kode lain." }, message: "Data aset gagal diperbarui." };
+      return { ok: false, errors: { code: "Kode aset sudah digunakan. Gunakan kode lain." }, message: "Data aset gagal diperbarui.", values };
     }
-    return { ok: false, message: safeActionMessage(err) };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/aset/${id}?pesan=diperbarui`);

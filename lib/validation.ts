@@ -9,6 +9,7 @@ export type ActionState = {
   ok: boolean;
   message?: string;
   errors?: Record<string, string>;
+  values?: Record<string, string>;
 } | undefined;
 
 export function fieldErrors(error: z.ZodError): Record<string, string> {
@@ -121,6 +122,17 @@ const passwordSchema = z.string().min(10, "Kata sandi minimal 10 karakter.")
   .regex(/[A-Z]/, "Kata sandi harus memiliki huruf besar.")
   .regex(/[0-9]/, "Kata sandi harus memiliki angka.")
   .regex(/[^a-zA-Z0-9]/, "Kata sandi harus memiliki simbol.");
+
+export const changePasswordSchema = z
+  .object({
+    current_password: z.string().min(1, "Kata sandi saat ini wajib diisi.").max(200),
+    new_password: passwordSchema,
+    confirm_password: z.string().min(1, "Ulangi kata sandi baru."),
+  })
+  .refine((data) => data.new_password === data.confirm_password, {
+    path: ["confirm_password"],
+    message: "Konfirmasi kata sandi tidak sama.",
+  });
 
 export const userCreateSchema = z.object({
   name: z.string().trim().min(3, "Nama minimal 3 karakter.").max(100),

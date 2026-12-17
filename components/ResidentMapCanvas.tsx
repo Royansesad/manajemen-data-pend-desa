@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import L from "leaflet";
 import { MarkerClusterGroup } from "leaflet.markercluster";
+import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import { Filter, LoaderCircle, MapPin, UsersRound, X } from "lucide-react";
 import { VILLAGE_CENTER } from "@/lib/constants";

@@ -24,7 +24,7 @@ Satu aplikasi web untuk:
 - Pendataan aset dengan peta dan riwayat.
 - Hak akses berjenjang.
 
-Semua data pribadi dan gambar **terenkripsi AES-256-GCM** di database.
+Semua data pribadi dan gambar **terenkripsi AES-256-GCM**. Data pribadi di database, gambar di object storage.
 
 ## Slide 4 — Arsitektur
 
@@ -32,7 +32,7 @@ Semua data pribadi dan gambar **terenkripsi AES-256-GCM** di database.
 - **Database**: Neon PostgreSQL serverless.
 - **Peta**: Leaflet + OpenStreetMap, data lewat API terautentikasi.
 - **PDF**: dibuat langsung di server dari data terdekripsi.
-- **Penyimpanan gambar**: tabel `media_files` (bytea terenkripsi), bukan folder publik.
+- **Penyimpanan gambar**: Neon Object Storage bucket `gambar` (ciphertext terenkripsi), metadata di tabel `media_files`, bukan folder publik.
 
 ## Slide 5 — Keamanan Data
 
@@ -94,7 +94,7 @@ Data tidak dapat dipulihkan. Karena itu kunci harus dicadangkan terpisah dari ba
 Ya. Benchmark pada 25.000 penduduk menunjukkan daftar, cari, dan filter di bawah 200 ms. Peta 25.000 titik memakai payload ringan dan pengelompokan marker; detail warga dimuat saat titik diklik.
 
 **Bagaimana gambar disimpan?**
-Gambar dienkripsi dan disimpan di tabel `media_files` dengan nama `.enc` (contoh `[uuid]_png.enc`). Rute `/api/media/[id]` mendekripsi gambar saat ditampilkan.
+Gambar dienkripsi lalu disimpan di Neon Object Storage bucket `gambar` dengan nama `media/[uuid]_png.enc`. Tabel `media_files` hanya menyimpan metadata. Rute `/api/media/[id]` mengambil objek dan mendekripsi gambar saat ditampilkan.
 
 **Apakah petugas bisa mempublikasikan berita?**
 Tidak. Petugas hanya dapat membuat dan mengubah draf. Publikasi dan penghapusan berita hanya untuk admin dan super admin.
@@ -109,4 +109,4 @@ PDF dibuat di server dengan `pdf-lib` dari data surat yang sudah didekripsi, mem
 Tidak. Semua data adalah data karangan yang dibuat oleh skrip seed.
 
 **Apa yang perlu disiapkan untuk produksi?**
-Database Neon dengan `DATABASE_URL` dan `APP_ENCRYPTION_KEY`, HTTPS, `NEXT_PUBLIC_DEMO_MODE=false`, penggantian kata sandi akun demo, serta backup database dan kunci.
+Database Neon dengan `DATABASE_URL` dan `APP_ENCRYPTION_KEY`, Neon Object Storage (`AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, bucket `gambar`), HTTPS, `NEXT_PUBLIC_DEMO_MODE=false`, penggantian kata sandi akun demo, serta backup database, bucket, dan kunci.

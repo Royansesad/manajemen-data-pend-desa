@@ -54,8 +54,8 @@ Hak akses diperiksa di server pada setiap halaman dan setiap aksi. Menu yang tid
 
 1. Petugas menulis berita dan hanya dapat menyimpannya sebagai draf.
 2. Admin dapat mempublikasikan, menyematkan, dan menghapus berita.
-3. Gambar sampul (JPG/PNG/WebP, maksimal 5 MB) dienkripsi dan disimpan sebagai bytea di `media_files` dengan nama `[uuid]_[ekstensi].enc`.
-4. Portal publik menampilkan gambar lewat `/api/media/[id]` yang mendekripsi di server. Mengganti atau menghapus gambar akan menghapus media lama yang tidak terpakai.
+3. Gambar sampul (JPG/PNG/WebP, maksimal 5 MB) dienkripsi lalu disimpan di Neon Object Storage bucket `gambar` dengan kunci `media/[uuid]_[ekstensi].enc`. Metadata disimpan di `media_files`.
+4. Portal publik menampilkan gambar lewat `/api/media/[id]` yang mengambil objek dari object storage dan mendekripsi di server. Mengganti atau menghapus gambar akan menghapus media lama yang tidak terpakai beserta objeknya.
 
 ### Aset
 

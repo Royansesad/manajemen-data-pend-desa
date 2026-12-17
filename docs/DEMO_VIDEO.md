@@ -62,7 +62,7 @@ Video demonstrasi belum direkam. Gunakan skrip ini untuk merekam layar dengan OB
 
 ## Segmen 9 — Keamanan dan Penutup (~30 detik)
 
-- Tampilkan sekilas potongan `db/schema.sql` atau hasil query yang menunjukkan kolom `nik_enc` berisi teks `v1....` dan `data_enc` pada `media_files`.
+- Tampilkan sekilas potongan `db/schema.sql` atau hasil query yang menunjukkan kolom `nik_enc` berisi teks `v1....` dan metadata `media_files` tanpa isi gambar (gambar ada di Neon Object Storage bucket `gambar`).
 - Tampilkan hasil `npm run db:benchmark`.
 - Narasi penutup: "Semua data pribadi dan gambar terenkripsi AES-256-GCM, aplikasi siap dijalankan dengan dokumentasi lengkap di folder docs."
 

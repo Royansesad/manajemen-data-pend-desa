@@ -64,7 +64,7 @@ export function DecisionForm({ letterId, decisions, defaultDecision }: { letterI
           required={decision === "tolak"}
         >
           <textarea
-            id="reason" name="reason" rows={3} maxLength={500} className={textareaCls}
+            id="reason" name="reason" rows={3} maxLength={500} defaultValue={state?.values?.reason ?? ""} className={textareaCls}
             placeholder={decision === "tolak" ? "Contoh: Berkas persyaratan belum lengkap." : "Catatan tambahan untuk arsip surat"}
           />
         </Field>

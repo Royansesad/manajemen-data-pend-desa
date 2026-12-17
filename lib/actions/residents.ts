@@ -46,24 +46,29 @@ function encColumns(data: ReturnType<typeof residentSchema.parse>) {
   };
 }
 
-function readForm(formData: FormData) {
-  return Object.fromEntries(
-    ["nik", "name", "family_card", "gender", "birth_place", "birth_date", "religion", "marital_status", "education", "occupation", "blood_type", "phone", "email", "address", "rt", "rw", "hamlet", "postal_code", "residency_status", "latitude", "longitude"].map((k) => [k, formData.get(k) ?? ""]),
-  );
+const RESIDENT_FIELDS = [
+  "nik", "name", "family_card", "gender", "birth_place", "birth_date", "religion", "marital_status",
+  "education", "occupation", "blood_type", "phone", "email", "address", "rt", "rw", "hamlet",
+  "postal_code", "residency_status", "latitude", "longitude",
+] as const;
+
+function readForm(formData: FormData): Record<string, string> {
+  return Object.fromEntries(RESIDENT_FIELDS.map((k) => [k, String(formData.get(k) ?? "")] as [string, string]));
 }
 
 export async function createResident(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const values = readForm(formData);
   let user;
-  try { user = await requireActionPermission("residents.create"); } catch (err) { return { ok: false, message: safeActionMessage(err) }; }
-  const parsed = residentSchema.safeParse(readForm(formData));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data yang diisi." };
+  try { user = await requireActionPermission("residents.create"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
+  const parsed = residentSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data yang diisi.", values };
 
   const d = parsed.data;
   const c = encColumns(d);
   const ipHash = await getClientIpHash();
   try {
     const dup = await query<{ id: string }>(`SELECT id FROM residents WHERE nik_bidx = $1 LIMIT 1`, [c.nik_bidx]);
-    if (dup.length) return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal disimpan." };
+    if (dup.length) return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal disimpan.", values };
     await query(
       `INSERT INTO residents (nik_enc, nik_bidx, name_enc, family_card_enc, family_card_bidx, gender_enc, gender_bidx,
         birth_place_enc, birth_date_enc, birth_year, religion_enc, religion_bidx, marital_status_enc, marital_status_bidx,
@@ -79,25 +84,26 @@ export async function createResident(_prev: ActionState, formData: FormData): Pr
     );
     await logActivity({ userId: user.id, actorName: user.name, action: "create", entity: "resident", detail: `Menambah penduduk NIK ${d.nik.slice(-4).padStart(16, "•")}`, ipHash });
   } catch (err) {
-    if (pgCode(err) === "23505") return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal disimpan." };
-    return { ok: false, message: safeActionMessage(err) };
+    if (pgCode(err) === "23505") return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal disimpan.", values };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/penduduk?pesan=ditambahkan");
 }
 
 export async function updateResident(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const values = readForm(formData);
   let user;
-  try { user = await requireActionPermission("residents.edit"); } catch (err) { return { ok: false, message: safeActionMessage(err) }; }
-  if (!isUuid(id)) return { ok: false, message: "Data penduduk tidak ditemukan." };
-  const parsed = residentSchema.safeParse(readForm(formData));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data yang diisi." };
+  try { user = await requireActionPermission("residents.edit"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
+  if (!isUuid(id)) return { ok: false, message: "Data penduduk tidak ditemukan.", values };
+  const parsed = residentSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data yang diisi.", values };
 
   const d = parsed.data;
   const c = encColumns(d);
   try {
     const dup = await query<{ id: string }>(`SELECT id FROM residents WHERE nik_bidx = $1 AND id <> $2 LIMIT 1`, [c.nik_bidx, id]);
-    if (dup.length) return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal diperbarui." };
+    if (dup.length) return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal diperbarui.", values };
     const result = await query<{ id: string }>(
       `UPDATE residents SET nik_enc=$1, nik_bidx=$2, name_enc=$3, family_card_enc=$4, family_card_bidx=$5, gender_enc=$6,
         gender_bidx=$7, birth_place_enc=$8, birth_date_enc=$9, birth_year=$10, religion_enc=$11, religion_bidx=$12,
@@ -112,11 +118,11 @@ export async function updateResident(id: string, _prev: ActionState, formData: F
         c.rt_enc, c.rw_enc, c.hamlet_enc, c.hamlet_bidx, c.postal_code_enc, c.residency_status_enc, c.residency_status_bidx,
         c.latitude, c.longitude, c.search_tokens, user.id, id],
     );
-    if (!result.length) return { ok: false, message: "Data penduduk tidak ditemukan." };
+    if (!result.length) return { ok: false, message: "Data penduduk tidak ditemukan.", values };
     await logActivity({ userId: user.id, actorName: user.name, action: "update", entity: "resident", entityId: id, detail: "Memperbarui data penduduk" });
   } catch (err) {
-    if (pgCode(err) === "23505") return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal diperbarui." };
-    return { ok: false, message: safeActionMessage(err) };
+    if (pgCode(err) === "23505") return { ok: false, errors: { nik: "NIK sudah terdaftar sebagai penduduk lain." }, message: "Data gagal diperbarui.", values };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/penduduk/${id}?pesan=diperbarui`);

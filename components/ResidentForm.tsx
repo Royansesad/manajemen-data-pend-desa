@@ -30,10 +30,11 @@ const EMPTY: ResidentInput = {
 };
 
 export function ResidentForm({ mode, id, initial }: { mode: "create" | "edit"; id?: string; initial?: ResidentInput }) {
-  const data = initial ?? EMPTY;
+  const base = initial ?? EMPTY;
   const action = mode === "edit" && id ? updateResident.bind(null, id) : createResident;
   const [state, formAction] = useActionState(action, undefined);
-  const [coords, setCoords] = useState({ lat: data.latitude, lng: data.longitude });
+  const data: ResidentInput = state?.values ? ({ ...base, ...state.values } as ResidentInput) : base;
+  const [coords, setCoords] = useState({ lat: base.latitude, lng: base.longitude });
   const e = state?.errors;
 
   return (
@@ -60,12 +61,12 @@ export function ResidentForm({ mode, id, initial }: { mode: "create" | "edit"; i
               <input id="family_card" name="family_card" defaultValue={data.family_card} inputMode="numeric" maxLength={16} pattern="[0-9]{16}" required placeholder="16 digit nomor KK" className={inputCls} />
             </Field>
             <Field label="Jenis kelamin" htmlFor="gender" error={e?.gender} required>
-              <select id="gender" name="gender" defaultValue={data.gender} className={selectCls} style={selectStyle}>
+              <select key={`gender-${data.gender}`} id="gender" name="gender" defaultValue={data.gender} className={selectCls} style={selectStyle}>
                 {GENDERS.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </Field>
             <Field label="Golongan darah" htmlFor="blood_type" error={e?.blood_type} required>
-              <select id="blood_type" name="blood_type" defaultValue={data.blood_type} className={selectCls} style={selectStyle}>
+              <select key={`blood_type-${data.blood_type}`} id="blood_type" name="blood_type" defaultValue={data.blood_type} className={selectCls} style={selectStyle}>
                 {BLOOD_TYPES.map((b) => <option key={b} value={b}>{b === "-" ? "Belum diketahui" : b}</option>)}
               </select>
             </Field>
@@ -78,22 +79,22 @@ export function ResidentForm({ mode, id, initial }: { mode: "create" | "edit"; i
               <input id="birth_date" name="birth_date" defaultValue={data.birth_date} required pattern="\d{2}-\d{2}-\d{4}" placeholder="17-08-1990" className={inputCls} />
             </Field>
             <Field label="Agama" htmlFor="religion" error={e?.religion} required>
-              <select id="religion" name="religion" defaultValue={data.religion} className={selectCls} style={selectStyle}>
+              <select key={`religion-${data.religion}`} id="religion" name="religion" defaultValue={data.religion} className={selectCls} style={selectStyle}>
                 {RELIGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </Field>
             <Field label="Status perkawinan" htmlFor="marital_status" error={e?.marital_status} required>
-              <select id="marital_status" name="marital_status" defaultValue={data.marital_status} className={selectCls} style={selectStyle}>
+              <select key={`marital_status-${data.marital_status}`} id="marital_status" name="marital_status" defaultValue={data.marital_status} className={selectCls} style={selectStyle}>
                 {MARITAL_STATUSES.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
             </Field>
             <Field label="Pendidikan terakhir" htmlFor="education" error={e?.education} required>
-              <select id="education" name="education" defaultValue={data.education} className={selectCls} style={selectStyle}>
+              <select key={`education-${data.education}`} id="education" name="education" defaultValue={data.education} className={selectCls} style={selectStyle}>
                 {EDUCATIONS.map((ed) => <option key={ed} value={ed}>{ed}</option>)}
               </select>
             </Field>
             <Field label="Pekerjaan" htmlFor="occupation" error={e?.occupation} required>
-              <select id="occupation" name="occupation" defaultValue={data.occupation} className={selectCls} style={selectStyle}>
+              <select key={`occupation-${data.occupation}`} id="occupation" name="occupation" defaultValue={data.occupation} className={selectCls} style={selectStyle}>
                 {OCCUPATIONS.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             </Field>
@@ -125,7 +126,7 @@ export function ResidentForm({ mode, id, initial }: { mode: "create" | "edit"; i
               <input id="rw" name="rw" defaultValue={data.rw} inputMode="numeric" maxLength={3} pattern="[0-9]{3}" required className={inputCls} />
             </Field>
             <Field label="Dusun" htmlFor="hamlet" error={e?.hamlet} required className="sm:col-span-2">
-              <select id="hamlet" name="hamlet" defaultValue={data.hamlet} className={selectCls} style={selectStyle}>
+              <select key={`hamlet-${data.hamlet}`} id="hamlet" name="hamlet" defaultValue={data.hamlet} className={selectCls} style={selectStyle}>
                 {HAMLETS.map((h) => <option key={h} value={h}>{h}</option>)}
               </select>
             </Field>
@@ -133,7 +134,7 @@ export function ResidentForm({ mode, id, initial }: { mode: "create" | "edit"; i
               <input id="postal_code" name="postal_code" defaultValue={data.postal_code} inputMode="numeric" maxLength={5} pattern="[0-9]{5}" required className={inputCls} />
             </Field>
             <Field label="Status kependudukan" htmlFor="residency_status" error={e?.residency_status} required>
-              <select id="residency_status" name="residency_status" defaultValue={data.residency_status} className={selectCls} style={selectStyle}>
+              <select key={`residency_status-${data.residency_status}`} id="residency_status" name="residency_status" defaultValue={data.residency_status} className={selectCls} style={selectStyle}>
                 {RESIDENCY_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </Field>

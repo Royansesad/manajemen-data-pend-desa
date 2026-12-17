@@ -8,9 +8,18 @@ export function getPool(): Pool {
   if (!globalThis.__desaPool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error("DATABASE_URL belum diatur.");
+    // Verifikasi sertifikat TLS tetap aktif bila URL meminta SSL (mis. Neon sslmode=require).
+    let wantsSsl = false;
+    try {
+      const url = new URL(connectionString);
+      const sslMode = url.searchParams.get("sslmode")?.toLowerCase();
+      wantsSsl = sslMode === "require" || sslMode === "verify-ca" || sslMode === "verify-full" || url.searchParams.get("ssl") === "true";
+    } catch {
+      wantsSsl = false;
+    }
     globalThis.__desaPool = new Pool({
       connectionString,
-      ssl: { rejectUnauthorized: false },
+      ...(wantsSsl ? { ssl: { rejectUnauthorized: true } } : {}),
       max: 10,
       idleTimeoutMillis: 15_000,
       connectionTimeoutMillis: 15_000,

@@ -1,7 +1,8 @@
 -- ============================================================================
 -- Sistem Informasi Desa Sukamaju - Skema Database PostgreSQL (Neon)
 -- Semua data pribadi disimpan dalam kolom *_enc (AES-256-GCM, format teks
--- "v1.<iv>.<tag>.<ciphertext>" atau bytea untuk gambar).
+-- "v1.<iv>.<tag>.<ciphertext>"). Gambar berita disimpan terenkripsi di Neon
+-- Object Storage bucket gambar; tabel media_files hanya menyimpan metadatanya.
 -- Kolom *_bidx adalah blind index (HMAC-SHA256) untuk pencarian/filter tanpa
 -- membuka data asli. Kolom search_tokens adalah indeks trigram ter-HMAC (GIN).
 -- ============================================================================
@@ -45,7 +46,6 @@ CREATE TABLE IF NOT EXISTS media_files (
   original_name_enc text,
   mime_type text NOT NULL,
   size_bytes integer NOT NULL,
-  data_enc bytea NOT NULL,
   is_public boolean NOT NULL DEFAULT false,
   purpose text NOT NULL DEFAULT 'news',
   uploaded_by uuid REFERENCES users(id) ON DELETE SET NULL,

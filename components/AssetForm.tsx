@@ -23,10 +23,11 @@ const EMPTY: AssetInput = {
 };
 
 export function AssetForm({ mode, id, initial }: { mode: "create" | "edit"; id?: string; initial?: AssetInput }) {
-  const data = initial ?? EMPTY;
+  const base = initial ?? EMPTY;
   const action = mode === "edit" && id ? updateAsset.bind(null, id) : createAsset;
   const [state, formAction] = useActionState(action, undefined);
-  const [coords, setCoords] = useState({ lat: data.latitude, lng: data.longitude });
+  const data: AssetInput = state?.values ? ({ ...base, ...state.values } as AssetInput) : base;
+  const [coords, setCoords] = useState({ lat: base.latitude, lng: base.longitude });
   const e = state?.errors;
 
   return (
@@ -50,12 +51,12 @@ export function AssetForm({ mode, id, initial }: { mode: "create" | "edit"; id?:
               <input id="name" name="name" defaultValue={data.name} required maxLength={120} placeholder="Nama atau jenis aset" className={inputCls} />
             </Field>
             <Field label="Kategori" htmlFor="category" error={e?.category} required className="sm:col-span-2">
-              <select id="category" name="category" defaultValue={data.category} className={selectCls} style={selectStyle}>
+              <select key={`category-${data.category}`} id="category" name="category" defaultValue={data.category} className={selectCls} style={selectStyle}>
                 {ASSET_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </Field>
             <Field label="Kondisi" htmlFor="condition" error={e?.condition} required className="sm:col-span-2">
-              <select id="condition" name="condition" defaultValue={data.condition} className={selectCls} style={selectStyle}>
+              <select key={`condition-${data.condition}`} id="condition" name="condition" defaultValue={data.condition} className={selectCls} style={selectStyle}>
                 {ASSET_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </Field>
@@ -63,7 +64,7 @@ export function AssetForm({ mode, id, initial }: { mode: "create" | "edit"; id?:
               <input id="quantity" name="quantity" type="number" min={1} max={1000000} step={1} defaultValue={data.quantity} required className={inputCls} />
             </Field>
             <Field label="Satuan" htmlFor="unit" error={e?.unit} required>
-              <select id="unit" name="unit" defaultValue={data.unit} className={selectCls} style={selectStyle}>
+              <select key={`unit-${data.unit}`} id="unit" name="unit" defaultValue={data.unit} className={selectCls} style={selectStyle}>
                 {ASSET_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
             </Field>

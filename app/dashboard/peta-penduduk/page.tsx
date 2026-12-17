@@ -41,7 +41,7 @@ async function ResidentMapPageContent() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mist text-moss"><Info size={16} /></span>
           <div>
             <p className="text-[13px] font-semibold text-ink">Clustering otomatis</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">Marker digabung saat memperbesar peta dan dipecah saat diperbesar.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">Marker digabung saat memperkecil peta dan dipecah saat memperbesar.</p>
           </div>
         </div>
         <div className="flex items-start gap-3 rounded-2xl border border-line bg-paper p-4">

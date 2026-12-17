@@ -10,18 +10,19 @@ import { safeActionMessage } from "../action-utils";
 import { fieldErrors, letterCreateSchema, letterDecisionSchema, type ActionState } from "../validation";
 
 export async function createLetter(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const values = {
+    type: String(formData.get("type") ?? ""),
+    applicant_name: String(formData.get("applicant_name") ?? ""),
+    applicant_nik: String(formData.get("applicant_nik") ?? ""),
+    applicant_address: String(formData.get("applicant_address") ?? ""),
+    applicant_phone: String(formData.get("applicant_phone") ?? ""),
+    purpose: String(formData.get("purpose") ?? ""),
+    notes: String(formData.get("notes") ?? ""),
+  };
   let user;
-  try { user = await requireActionPermission("letters.create"); } catch (err) { return { ok: false, message: safeActionMessage(err) }; }
-  const parsed = letterCreateSchema.safeParse({
-    type: formData.get("type") ?? "",
-    applicant_name: formData.get("applicant_name") ?? "",
-    applicant_nik: formData.get("applicant_nik") ?? "",
-    applicant_address: formData.get("applicant_address") ?? "",
-    applicant_phone: formData.get("applicant_phone") ?? "",
-    purpose: formData.get("purpose") ?? "",
-    notes: formData.get("notes") ?? "",
-  });
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data pengajuan." };
+  try { user = await requireActionPermission("letters.create"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
+  const parsed = letterCreateSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data pengajuan.", values };
   const d = parsed.data;
   const year = new Date().getFullYear();
   const ticket = `SRT-${year}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
@@ -38,41 +39,46 @@ export async function createLetter(_prev: ActionState, formData: FormData): Prom
     newId = rows[0].id;
     await logActivity({ userId: user.id, actorName: user.name, action: "create", entity: "letter", entityId: newId, detail: `Pengajuan surat ${ticket}` });
   } catch (err) {
-    return { ok: false, message: safeActionMessage(err) };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/surat/${newId}?pesan=diajukan`);
 }
 
 export async function decideLetter(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = letterDecisionSchema.safeParse({
-    id: formData.get("id") ?? "",
-    decision: formData.get("decision") ?? "",
-    reason: formData.get("reason") ?? "",
-  });
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Keputusan tidak valid." };
+  const values = {
+    id: String(formData.get("id") ?? ""),
+    decision: String(formData.get("decision") ?? ""),
+    reason: String(formData.get("reason") ?? ""),
+  };
+  const parsed = letterDecisionSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Keputusan tidak valid.", values };
   const { id, decision, reason } = parsed.data;
-  if (!isUuid(id)) return { ok: false, message: "Surat tidak ditemukan." };
+  if (!isUuid(id)) return { ok: false, message: "Surat tidak ditemukan.", values };
 
   let user;
   try {
     user = await requireActionPermission(decision === "proses" ? "letters.process" : "letters.decide");
   } catch (err) {
-    return { ok: false, message: safeActionMessage(err) };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   if (decision === "tolak" && reason.length < 5) {
-    return { ok: false, errors: { reason: "Alasan penolakan minimal 5 karakter." }, message: "Alasan penolakan wajib diisi." };
+    return { ok: false, errors: { reason: "Alasan penolakan minimal 5 karakter." }, message: "Alasan penolakan wajib diisi.", values };
   }
 
   try {
-    const existing = await query<{ status: string; letter_number_enc: string | null }>(`SELECT status, letter_number_enc FROM letters WHERE id = $1 LIMIT 1`, [id]);
-    if (!existing[0]) return { ok: false, message: "Surat tidak ditemukan." };
-    if (existing[0].status === "disetujui" || existing[0].status === "ditolak") {
-      return { ok: false, message: "Surat ini sudah diputuskan dan tidak dapat diubah lagi." };
-    }
     await withTransaction(async (client) => {
+      // Kunci baris surat agar dua keputusan bersamaan tidak menimpa satu sama lain.
+      const existing = await client.query<{ status: string; letter_number_enc: string | null }>(
+        `SELECT status, letter_number_enc FROM letters WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      if (!existing.rows[0]) throw new Error("Surat tidak ditemukan.");
+      if (existing.rows[0].status === "disetujui" || existing.rows[0].status === "ditolak") {
+        throw new Error("Surat ini sudah diputuskan dan tidak dapat diubah lagi.");
+      }
       if (decision === "setujui") {
-        let numberEnc = existing[0].letter_number_enc;
+        let numberEnc = existing.rows[0].letter_number_enc;
         if (!numberEnc) {
           const seq = await client.query<{ seq: string }>(`SELECT nextval('letter_number_seq')::text AS seq`);
           const number = `470/${String(seq.rows[0]?.seq ?? "1").padStart(4, "0")}/DSM/${new Date().getFullYear()}`;
@@ -94,7 +100,7 @@ export async function decideLetter(_prev: ActionState, formData: FormData): Prom
     const label = decision === "setujui" ? "menyetujui" : decision === "tolak" ? "menolak" : "memproses";
     await logActivity({ userId: user.id, actorName: user.name, action: decision, entity: "letter", entityId: id, detail: `Tindakan: ${label} surat` });
   } catch (err) {
-    return { ok: false, message: safeActionMessage(err) };
+    return { ok: false, message: safeActionMessage(err), values };
   }
   revalidatePath("/dashboard", "layout");
   const pesan = decision === "setujui" ? "disetujui" : decision === "tolak" ? "ditolak" : "diproses";
