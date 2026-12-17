@@ -53,7 +53,7 @@ async function ResidentMapPageContent() {
         </div>
       </div>
 
-      <Suspense fallback={<div className="h-[68vh] min-h-[460px] animate-pulse rounded-[1.25rem] border border-line bg-[#e9eee8]" />}>
+      <Suspense fallback={<div className="h-[58svh] min-h-[320px] animate-pulse rounded-[1.25rem] border border-line bg-[#e9eee8] sm:h-[62vh] sm:min-h-[400px] md:h-[68vh] md:min-h-[460px]" />}>
         <ResidentMapLoader />
       </Suspense>
 
@@ -62,7 +62,7 @@ async function ResidentMapPageContent() {
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-forest" /> Laki-laki</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-clay" /> Perempuan</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 border-lime bg-forest" /> Lokasi yang difokuskan</span>
-        <span className="ml-auto">Sumber peta: © OpenStreetMap contributors</span>
+        <span className="sm:ml-auto">Sumber peta: © OpenStreetMap contributors</span>
       </Card>
     </div>
   );

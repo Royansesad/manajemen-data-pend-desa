@@ -96,8 +96,42 @@ async function UsersContent({ searchParams }: { searchParams: SearchParams }) {
         {users.length === 0 ? (
           <EmptyState title="Belum ada pengguna" description="Tambahkan akun perangkat desa untuk mulai bekerja." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+          <>
+            <div className="divide-y divide-line/70 md:hidden">
+              {users.map((u) => {
+                const isSelf = u.id === actor.id;
+                const isLastActiveSuper = u.role === "super_admin" && u.isActive && activeSuperAdmins <= 1;
+                return (
+                  <div key={u.id} className="p-4">
+                    <div className="flex items-start gap-3">
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold ${u.isActive ? "bg-forest text-lime" : "bg-mist text-muted"}`}>{initials(u.name)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">{u.name} {isSelf ? <span className="rounded-full bg-mist px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-moss">Anda</span> : null}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted">{u.email}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <Badge tone={ROLE_TONE[u.role]}>{u.roleLabel}</Badge>
+                          <Badge tone={u.isActive ? "green" : "red"}><span className={`h-1.5 w-1.5 rounded-full ${u.isActive ? "bg-[#3c8a5d]" : "bg-clay"}`} />{u.isActive ? "Aktif" : "Nonaktif"}</Badge>
+                        </div>
+                        <p className="mt-2 text-[11px] text-muted">Login terakhir: {u.lastLoginAt ? formatDate(u.lastLoginAt, true) : "Belum pernah"}</p>
+                        <p className="mt-0.5 text-[11px] text-muted">Dibuat {formatDate(u.createdAt)}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-end gap-1 border-t border-line/60 pt-2">
+                      {canManage ? (
+                        <Link href={`/dashboard/pengguna/${u.id}/edit`} title="Ubah akun" aria-label={`Ubah akun ${u.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:bg-mist hover:text-ink"><Pencil size={15} /></Link>
+                      ) : (
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg text-muted/40" title="Hanya dapat dilihat"><Eye size={15} /></span>
+                      )}
+                      {canManage && !isSelf && !isLastActiveSuper ? (
+                        <DeleteForm action={deleteUser.bind(null, u.id)} confirmMessage={`Hapus akun "${u.name}" (${u.email})? Tindakan ini tidak dapat dibatalkan.`} label={`Hapus akun ${u.name}`} compact />
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-[#faf8f3] text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
                   <th className="px-5 py-3 sm:px-6">Pengguna</th>
@@ -143,8 +177,9 @@ async function UsersContent({ searchParams }: { searchParams: SearchParams }) {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 

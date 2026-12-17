@@ -40,12 +40,19 @@ export function AssetForm({ mode, id, initial }: { mode: "create" | "edit"; id?:
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mist text-moss"><Boxes size={17} /></span>
             <div>
               <h2 className="font-display text-lg font-semibold text-forest-deep">Identitas Aset</h2>
-              <p className="text-xs text-muted">Kode aset harus unik dan mudah dikenali petugas.</p>
+              <p className="text-xs text-muted">Kode aset dibuat otomatis berdasarkan kategori dan nomor urut.</p>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Kode aset" htmlFor="code" error={e?.code} required hint="Contoh: AST-TNH-0001">
-              <input id="code" name="code" defaultValue={data.code} required maxLength={30} placeholder="AST-XXX-0000" className={`${inputCls} uppercase`} />
+            <Field label="Kode aset" htmlFor="code" error={e?.code} required={mode === "edit"} hint={mode === "create" ? "Kode akan ditetapkan saat aset disimpan." : "Kode aset tidak dapat diubah."}>
+              <input
+                id="code"
+                name={mode === "edit" ? "code" : undefined}
+                value={mode === "edit" ? data.code : "AST-XXX-####"}
+                readOnly
+                maxLength={30}
+                className={`${inputCls} bg-mist font-mono uppercase`}
+              />
             </Field>
             <Field label="Nama aset" htmlFor="name" error={e?.name} required className="sm:col-span-1 lg:col-span-3">
               <input id="name" name="name" defaultValue={data.name} required maxLength={120} placeholder="Nama atau jenis aset" className={inputCls} />

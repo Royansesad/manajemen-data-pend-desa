@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
+import type { PoolClient } from "pg";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity, requireActionPermission } from "../auth";
@@ -9,6 +10,7 @@ import { isUuid, withTransaction } from "../db";
 import { pgCode, safeActionMessage } from "../action-utils";
 import { getAssetRawForForm } from "../data/assets";
 import { fieldErrors, assetSchema, type ActionState } from "../validation";
+import { ASSET_CATEGORY_CODES } from "../constants";
 
 type AssetData = ReturnType<typeof assetSchema.parse>;
 type Change = { label: string; oldValue: string; newValue: string };
@@ -22,6 +24,17 @@ const ASSET_FIELDS = [
 
 function readForm(formData: FormData): Record<string, string> {
   return Object.fromEntries(ASSET_FIELDS.map((k) => [k, String(formData.get(k) ?? "")] as [string, string]));
+}
+
+async function nextAssetCode(client: PoolClient, category: AssetData["category"]): Promise<string> {
+  const prefix = ASSET_CATEGORY_CODES[category];
+  for (;;) {
+    const result = await client.query<{ value: string }>("SELECT nextval('asset_code_seq')::text AS value");
+    const code = `AST-${prefix}-${result.rows[0].value.padStart(4, "0")}`;
+    const codeIndex = blindIndex("asset_code", code);
+    const duplicate = await client.query("SELECT 1 FROM assets WHERE code_bidx = $1 LIMIT 1", [codeIndex]);
+    if (duplicate.rows.length === 0) return code;
+  }
 }
 
 function displayFields(d: AssetData): Record<string, string> {
@@ -46,17 +59,15 @@ export async function createAsset(_prev: ActionState, formData: FormData): Promi
   const values = readForm(formData);
   let user;
   try { user = await requireActionPermission("assets.create"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
-  const parsed = assetSchema.safeParse(values);
+  const parsed = assetSchema.safeParse({ ...values, code: "AST-XXX-0000" });
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset.", values };
-  const d = parsed.data;
   const id = crypto.randomUUID();
-  const codeIdx = blindIndex("asset_code", d.code);
-  const changes: Change[] = Object.entries(displayFields(d)).map(([label, newValue]) => ({ label, oldValue: "", newValue }));
 
   try {
-    await withTransaction(async (client) => {
-      const dup = await client.query(`SELECT 1 FROM assets WHERE code_bidx = $1 LIMIT 1`, [codeIdx]);
-      if (dup.rowCount) throw new Error("Kode aset sudah digunakan. Gunakan kode lain.");
+    const code = await withTransaction(async (client) => {
+      const d: AssetData = { ...parsed.data, code: await nextAssetCode(client, parsed.data.category) };
+      const codeIdx = blindIndex("asset_code", d.code);
+      const changes: Change[] = Object.entries(displayFields(d)).map(([label, newValue]) => ({ label, oldValue: "", newValue }));
       await client.query(
         `INSERT INTO assets (id, code_enc, code_bidx, name_enc, category_bidx, condition_bidx, quantity, unit_enc,
           location_name_enc, latitude, longitude, acquisition_date_enc, notes_enc, search_tokens, created_by, updated_by)
@@ -70,8 +81,9 @@ export async function createAsset(_prev: ActionState, formData: FormData): Promi
          VALUES ($1,$2,$3,'create',$4,$5,$6)`,
         [id, encryptText(d.code), encryptText(d.name), encryptText(JSON.stringify(changes)), user.id, encryptText(user.name)],
       );
+      return d.code;
     });
-    await logActivity({ userId: user.id, actorName: user.name, action: "create", entity: "asset", entityId: id, detail: `Menambah aset ${d.code}` });
+    await logActivity({ userId: user.id, actorName: user.name, action: "create", entity: "asset", entityId: id, detail: `Menambah aset ${code}` });
   } catch (err) {
     if (pgCode(err) === "23505" || (err instanceof Error && err.message.startsWith("Kode aset"))) {
       return { ok: false, errors: { code: "Kode aset sudah digunakan. Gunakan kode lain." }, message: "Data aset gagal disimpan.", values };
@@ -87,13 +99,14 @@ export async function updateAsset(id: string, _prev: ActionState, formData: Form
   let user;
   try { user = await requireActionPermission("assets.edit"); } catch (err) { return { ok: false, message: safeActionMessage(err), values }; }
   if (!isUuid(id)) return { ok: false, message: "Aset tidak ditemukan.", values };
-  const parsed = assetSchema.safeParse(values);
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset.", values };
-  const d = parsed.data;
 
   try {
     const oldRaw = await getAssetRawForForm(id);
     if (!oldRaw) return { ok: false, message: "Aset tidak ditemukan.", values };
+    values.code = oldRaw.code;
+    const parsed = assetSchema.safeParse({ ...values, code: oldRaw.code });
+    if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), message: "Periksa kembali data aset.", values };
+    const d = parsed.data;
     const oldData = assetSchema.parse(oldRaw);
     const changes = buildChanges(oldData, d);
     const codeIdx = blindIndex("asset_code", d.code);

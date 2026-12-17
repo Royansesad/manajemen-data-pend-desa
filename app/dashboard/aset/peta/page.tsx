@@ -28,7 +28,7 @@ async function AssetMapPageContent() {
           </>
         }
       />
-      <Suspense fallback={<div className="h-[68vh] min-h-[460px] animate-pulse rounded-[1.25rem] border border-line bg-[#e9eee8]" />}>
+      <Suspense fallback={<div className="h-[58svh] min-h-[320px] animate-pulse rounded-[1.25rem] border border-line bg-[#e9eee8] sm:h-[62vh] sm:min-h-[400px] md:h-[68vh] md:min-h-[460px]" />}>
         <AssetMapLoader />
       </Suspense>
       <Card className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-[11px] text-muted">
@@ -36,7 +36,7 @@ async function AssetMapPageContent() {
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#2f6b54]" /> Baik</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#d9a53a]" /> Rusak Ringan</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-clay" /> Rusak Berat</span>
-        <span className="ml-auto">Ukuran titik mengikuti jumlah aset · © OpenStreetMap contributors</span>
+        <span className="sm:ml-auto">Ukuran titik mengikuti jumlah aset · © OpenStreetMap contributors</span>
       </Card>
     </div>
   );

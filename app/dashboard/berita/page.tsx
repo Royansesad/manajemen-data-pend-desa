@@ -63,8 +63,8 @@ async function NewsAdminContent({ searchParams }: { searchParams: SearchParams }
       {pesan && MESSAGES[pesan] ? <Alert tone="success" className="mb-5">{MESSAGES[pesan]}</Alert> : null}
 
       <Card className="mb-5 p-4 sm:p-5">
-        <form method="get" action="/dashboard/berita" className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_auto]">
-          <div className="relative">
+        <form method="get" action="/dashboard/berita" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_auto]">
+          <div className="relative sm:col-span-2 xl:col-span-1">
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input name="q" defaultValue={q} placeholder="Cari judul atau ringkasan berita…" className={`${inputCls} pl-10`} aria-label="Cari berita" />
           </div>
@@ -76,10 +76,10 @@ async function NewsAdminContent({ searchParams }: { searchParams: SearchParams }
             <option value="">Semua kategori</option>
             {NEWS_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <div className="flex items-center gap-2">
-            <button type="submit" className="inline-flex h-[2.45rem] flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:flex-none"><Search size={15} /> Cari</button>
+          <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:h-[2.45rem] xl:flex-none"><Search size={15} /> Cari</button>
             {hasFilter ? (
-              <Link href="/dashboard/berita" className="flex h-[2.45rem] w-[2.45rem] items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink" aria-label="Reset filter" title="Reset filter"><RotateCcw size={15} /></Link>
+              <Link href="/dashboard/berita" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink xl:h-[2.45rem] xl:w-[2.45rem]" aria-label="Reset filter" title="Reset filter"><RotateCcw size={15} /></Link>
             ) : null}
           </div>
         </form>
@@ -104,12 +104,20 @@ async function NewsAdminContent({ searchParams }: { searchParams: SearchParams }
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {result.items.map((n) => {
             const locked = !canPublish && n.status === "published";
+            const postHref = n.status === "published" ? `/berita/${n.id}` : `/dashboard/berita/${n.id}/edit`;
+            const postTarget = n.status === "published" ? "_blank" : undefined;
             return (
               <Card key={n.id} className="flex flex-col overflow-hidden">
-                <div className="relative h-44 overflow-hidden bg-mist">
+                <Link
+                  href={postHref}
+                  target={postTarget}
+                  rel={postTarget ? "noopener noreferrer" : undefined}
+                  className="group relative block h-44 overflow-hidden bg-mist focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-moss"
+                  aria-label={n.status === "published" ? `Buka berita ${n.title}` : `Buka draf ${n.title}`}
+                >
                   {n.coverMediaId ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/media/${n.coverMediaId}`} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <img src={`/api/media/${n.coverMediaId}`} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#e8eee6,#f5f1e7)] text-moss"><Newspaper size={30} strokeWidth={1.5} /></div>
                   )}
@@ -118,17 +126,26 @@ async function NewsAdminContent({ searchParams }: { searchParams: SearchParams }
                     {n.isPinned ? <Badge tone="amber" className="shadow-sm">Disematkan</Badge> : null}
                   </div>
                   <div className="absolute right-3 top-3"><Badge tone={statusTone(n.status)} className="shadow-sm">{n.statusLabel}</Badge></div>
-                </div>
+                </Link>
                 <div className="flex flex-1 flex-col p-5">
-                  <h2 className="line-clamp-2 font-display text-lg font-semibold leading-snug text-forest-deep">{n.title}</h2>
+                  <h2 className="line-clamp-2 font-display text-lg font-semibold leading-snug text-forest-deep">
+                    <Link
+                      href={postHref}
+                      target={postTarget}
+                      rel={postTarget ? "noopener noreferrer" : undefined}
+                      className="transition-colors hover:text-moss focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-moss"
+                    >
+                      {n.title}
+                    </Link>
+                  </h2>
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">{n.excerpt}</p>
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 text-[11px] text-muted">
                     <span className="truncate">{n.authorName}</span>
                     <span className="shrink-0">{formatShortDate(n.publishedAt ?? n.createdAt)}</span>
                   </div>
-                  <div className="mt-4 flex items-center gap-1.5">
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5">
                     {n.status === "published" ? (
-                      <Link href={`/berita/${n.id}`} target="_blank" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-muted transition hover:bg-mist hover:text-ink"><ExternalLink size={14} /> Lihat</Link>
+                      <Link href={postHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-muted transition hover:bg-mist hover:text-ink"><ExternalLink size={14} /> Lihat</Link>
                     ) : null}
                     {!locked ? (
                       <Link href={`/dashboard/berita/${n.id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-moss transition hover:bg-mist"><Pencil size={13} /> Ubah</Link>

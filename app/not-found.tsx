@@ -3,8 +3,8 @@ import { ArrowLeft, Compass } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bone px-4">
-      <div className="surface w-full max-w-md p-8 text-center">
+    <div className="flex min-h-dvh items-center justify-center bg-bone px-4 py-10">
+      <div className="surface w-full max-w-md p-6 text-center sm:p-8">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-mist text-moss"><Compass size={26} /></span>
         <p className="mt-5 font-display text-5xl font-semibold text-forest-deep">404</p>
         <h1 className="mt-2 font-display text-xl font-semibold text-forest-deep">Halaman tidak ditemukan</h1>

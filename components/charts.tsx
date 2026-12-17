@@ -62,17 +62,17 @@ export function AgeBarChart({ data, height = 200 }: { data: Array<{ label: strin
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-forest" />Laki-laki</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-clay" />Perempuan</span>
       </div>
-      <div className="relative flex items-end gap-3 sm:gap-5" style={{ height }}>
+      <div className="relative flex items-end gap-2 sm:gap-5" style={{ height }}>
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <div key={g} className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[#e8e2d7]" style={{ bottom: `${g * 100}%` }} />
         ))}
         {data.map((d) => (
           <div key={d.label} className="relative flex h-full flex-1 flex-col justify-end">
-            <div className="flex h-full items-end justify-center gap-1.5 sm:gap-2.5">
-              <div className="group relative flex w-5 justify-center sm:w-7" style={{ height: `${Math.max((d.male / max) * 100, d.male > 0 ? 2 : 0)}%` }}>
+            <div className="flex h-full items-end justify-center gap-1 sm:gap-2.5">
+              <div className="group relative flex w-4 justify-center sm:w-7" style={{ height: `${Math.max((d.male / max) * 100, d.male > 0 ? 2 : 0)}%` }}>
                 <div className="h-full w-full rounded-t-[6px] bg-forest transition group-hover:bg-moss" title={`${d.label} · Laki-laki: ${formatNumber(d.male)}`} />
               </div>
-              <div className="group relative flex w-5 justify-center sm:w-7" style={{ height: `${Math.max((d.female / max) * 100, d.female > 0 ? 2 : 0)}%` }}>
+              <div className="group relative flex w-4 justify-center sm:w-7" style={{ height: `${Math.max((d.female / max) * 100, d.female > 0 ? 2 : 0)}%` }}>
                 <div className="h-full w-full rounded-t-[6px] bg-clay transition group-hover:bg-[#d56742]" title={`${d.label} · Perempuan: ${formatNumber(d.female)}`} />
               </div>
             </div>
@@ -102,7 +102,7 @@ export function HorizontalBars({
   return (
     <div className="space-y-3">
       {items.map((d, i) => (
-        <div key={d.label} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 text-sm">
+        <div key={d.label} className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-2 text-sm sm:grid-cols-[minmax(0,11rem)_1fr_auto] sm:gap-3">
           <span className="flex min-w-0 items-center gap-2 text-ink">
             {showRank ? <span className="w-4 shrink-0 text-[11px] font-bold text-muted">{i + 1}</span> : null}
             <span className="truncate text-[13px]">{d.label}</span>
@@ -110,7 +110,7 @@ export function HorizontalBars({
           <div className="h-2 overflow-hidden rounded-full bg-[#eee9df]">
             <div className="h-full rounded-full" style={{ width: `${(d.count / max) * 100}%`, background: colors[color] }} />
           </div>
-          <span className="min-w-[4.5rem] text-right text-xs tabular-nums text-muted"><span className="font-semibold text-ink">{formatNumber(d.count)}</span> {suffix}</span>
+          <span className="min-w-[3.25rem] text-right text-[11px] tabular-nums text-muted sm:min-w-[4.5rem] sm:text-xs"><span className="font-semibold text-ink">{formatNumber(d.count)}</span> {suffix}</span>
         </div>
       ))}
     </div>

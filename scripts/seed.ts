@@ -13,7 +13,7 @@ import {
 } from "../lib/crypto";
 import { deleteEncryptedObject, putEncryptedObject } from "../lib/storage";
 import {
-  ASSET_CATEGORIES, BLOOD_TYPES,
+  ASSET_CATEGORIES, ASSET_CATEGORY_CODES, BLOOD_TYPES,
   HAMLETS, HAMLET_CENTERS, LETTER_TYPES, OCCUPATIONS,
   RELIGIONS, RESIDENCY_STATUSES, VILLAGE_CENTER,
 } from "../lib/constants";
@@ -139,6 +139,7 @@ async function main() {
     oldMediaNames = oldMedia.rows.map((r) => r.stored_name);
     await client.query("TRUNCATE asset_history, activity_logs, login_attempts, news, letters, assets, residents, media_files, sessions, users RESTART IDENTITY CASCADE");
     await client.query("SELECT setval('letter_number_seq', 1, false)");
+    await client.query("SELECT setval('asset_code_seq', 1, false)");
 
     // ---------------------------------------------------------------- users
     const accounts = [
@@ -328,13 +329,12 @@ async function main() {
       "Jalan & Irigasi": { names: ["Jalan Rabat Beton", "Saluran Irigasi", "Jembatan Desa", "Drainase Lingkungan"], units: ["Meter Persegi", "Kilometer", "Unit"], qty: [1, 5] },
       "Lainnya": { names: ["Tenda Kegiatan", "Kursi Lipat", "Perlengkapan Panggung", "Papan Informasi"], units: ["Set", "Buah", "Unit"], qty: [2, 15] },
     };
-    const catCodes: Record<string, string> = { "Tanah": "TNH", "Bangunan": "BNG", "Kendaraan": "KND", "Peralatan Kantor": "PKT", "Peralatan Kesehatan": "PKS", "Peralatan Olahraga": "POR", "Furnitur": "FUR", "Elektronik": "ELK", "Jalan & Irigasi": "JLG", "Lainnya": "LAI" };
     const assetRows: unknown[][] = [];
     const historyRows: unknown[][] = [];
     for (let i = 0; i < ASSET_COUNT; i++) {
       const category = chance(0.8) ? pick(ASSET_CATEGORIES.slice(0, 9)) : "Lainnya";
       const tpl = assetTemplates[category];
-      const code = `AST-${catCodes[category]}-${pad(i + 1, 4)}`;
+      const code = `AST-${ASSET_CATEGORY_CODES[category]}-${pad(i + 1, 4)}`;
       const name = `${pick(tpl.names)} ${pad(int(1, 30), 2)}`;
       const condRoll = rnd();
       const condition = condRoll < 0.7 ? "baik" : condRoll < 0.92 ? "rusak_ringan" : "rusak_berat";
@@ -389,6 +389,7 @@ async function main() {
     await insertBatch(client, "asset_history", [
       "asset_id", "asset_code_enc", "asset_name_enc", "action", "changes_enc", "actor_id", "actor_name_enc", "created_at",
     ], historyRows, 200);
+    await client.query("SELECT setval('asset_code_seq', $1, true)", [ASSET_COUNT]);
     console.log(`  ✓ ${ASSET_COUNT.toLocaleString("id-ID")} aset + ${historyRows.length.toLocaleString("id-ID")} riwayat`);
 
     await client.query("COMMIT");

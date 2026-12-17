@@ -62,7 +62,7 @@ async function ResidentGroupsContent() {
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{s.label}</p>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-mist text-moss"><Icon size={16} /></span>
               </div>
-              <p className="mt-3 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.02em] text-forest-deep">{s.value}</p>
+              <p className="mt-3 break-words font-display text-[1.5rem] font-semibold leading-none tracking-[-0.02em] text-forest-deep sm:text-[1.8rem]">{s.value}</p>
               <p className="mt-2 text-xs text-muted">{s.note}</p>
             </Card>
           );

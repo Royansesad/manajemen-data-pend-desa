@@ -14,7 +14,7 @@ type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export default function PublicNewsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="min-h-screen bg-bone">
+    <div className="min-h-dvh bg-bone">
       <PublicHeader />
       <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-10 sm:px-6"><PageSkeleton /></div>}>
         <PublicNewsContent searchParams={searchParams} />
@@ -38,14 +38,14 @@ async function PublicNewsContent({ searchParams }: { searchParams: SearchParams 
     <main>
       {/* Hero */}
       <section className="px-4 pt-6 sm:px-6">
-        <div className="hero-grain relative mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] px-6 py-10 text-white sm:px-10 sm:py-14">
+        <div className="hero-grain relative mx-auto max-w-6xl overflow-hidden rounded-[1.5rem] px-5 py-8 text-white sm:rounded-[1.75rem] sm:px-10 sm:py-14">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -right-4 -top-2 h-36 w-36 rounded-full border border-lime/25" />
           <div className="relative max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-lime">
               <span className="h-1.5 w-1.5 rounded-full bg-lime" /> Portal Informasi Resmi
             </p>
-            <h1 className="mt-5 font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
+            <h1 className="mt-5 font-display text-[2.1rem] font-semibold leading-[1.04] tracking-[-0.03em] min-[400px]:text-[2.6rem] sm:text-6xl">
               Kabar dari <span className="italic text-lime">Sukamaju.</span>
             </h1>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/70">

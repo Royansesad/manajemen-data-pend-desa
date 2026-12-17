@@ -26,12 +26,15 @@
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     background: var(--color-bone);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01" on, "cv11" on;
+    overflow-x: clip;
+    min-height: 100dvh;
   }
   ::selection {
     background: var(--color-lime);
@@ -63,18 +66,28 @@
   }
   .input-base {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     border-radius: 0.8rem;
     border: 1px solid #dcd5c7;
     background: #fffefb;
     padding: 0.62rem 0.8rem;
     font-size: 0.875rem;
     color: var(--color-ink);
+    text-overflow: ellipsis;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
   .input-base::placeholder { color: #9aa49d; }
   .input-base:hover { border-color: #bfb7a6; }
   .input-base:focus { border-color: var(--color-moss); box-shadow: 0 0 0 3px rgba(47, 107, 84, 0.12); outline: none; }
   .input-base:disabled { background: #f1eee7; color: #8b938d; }
+  /* Di layar sentuh kecil: cegah zoom iOS (font 16px) dan beri target sentuh 44px. */
+  @media (max-width: 639px) {
+    .input-base {
+      font-size: 1rem;
+      min-height: 2.75rem;
+    }
+  }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
   .sidebar-grain {
@@ -120,6 +133,15 @@
 }
 .marker-cluster-medium div { background: var(--color-moss); }
 .marker-cluster-large div { background: var(--color-clay); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 @media print {
   .no-print { display: none !important; }

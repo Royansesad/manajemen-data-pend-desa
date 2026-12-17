@@ -131,7 +131,7 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
   const today = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date());
 
   return (
-    <div className="min-h-screen bg-bone">
+    <div className="min-h-dvh bg-bone">
       {/* Sidebar desktop */}
       <aside className="sidebar-grain fixed inset-y-0 left-0 z-40 hidden w-72 lg:block">
         <SidebarContent role={user.role} />
@@ -155,7 +155,7 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
 
       <div className="lg:pl-72">
         <header className="sticky top-0 z-30 border-b border-line/80 bg-bone/85 backdrop-blur-xl">
-          <div className="flex h-[4.25rem] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <div className="flex h-16 items-center justify-between gap-2 px-3.5 sm:h-[4.25rem] sm:gap-3 sm:px-6 lg:px-10">
             <div className="flex min-w-0 items-center gap-3">
               <button type="button" onClick={() => setOpen(true)} aria-label="Buka menu" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-forest lg:hidden">
                 <Menu size={19} />
@@ -165,27 +165,27 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
                 <p className="truncate text-[13px] font-medium text-ink">{today}</p>
               </div>
               <div className="flex items-center gap-2 lg:hidden">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-lime text-forest-deep">
+                <span className="hidden h-8 w-8 items-center justify-center rounded-xl bg-lime text-forest-deep sm:flex">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 19.5h18M5.5 19.5V10l6.5-4.5L18.5 10v9.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
-                <span className="font-display text-lg font-semibold text-forest-deep">Sukamaju</span>
+                <span className="font-display text-base font-semibold text-forest-deep sm:text-lg">Sukamaju</span>
               </div>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <a href="/berita" target="_blank" rel="noopener noreferrer" className="hidden items-center gap-1.5 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink transition hover:bg-mist md:inline-flex">
                 <ExternalLink size={14} className="text-moss" /> Portal Publik
               </a>
-              <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-paper py-1.5 pl-1.5 pr-2 sm:pr-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest text-xs font-bold text-lime">{initials(user.name)}</span>
+              <div className="flex items-center gap-0.5 rounded-2xl border border-line bg-paper py-1 pl-1 sm:gap-2.5 sm:py-1.5 sm:pl-1.5 sm:pr-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-forest text-xs font-bold text-lime sm:h-9 sm:w-9">{initials(user.name)}</span>
                 <span className="hidden min-w-0 leading-tight sm:block">
                   <span className="block max-w-[10rem] truncate text-[13px] font-semibold text-ink">{user.name}</span>
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-moss">{ROLE_LABELS[user.role]}</span>
                 </span>
-                <Link href="/dashboard/akun" title="Ganti kata sandi" aria-label="Ganti kata sandi" className="flex h-8 w-8 items-center justify-center rounded-xl text-muted transition hover:bg-mist hover:text-ink">
+                <Link href="/dashboard/akun" title="Ganti kata sandi" aria-label="Ganti kata sandi" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-mist hover:text-ink sm:h-8 sm:w-8">
                   <KeyRound size={15} />
                 </Link>
                 <form action={logoutAction}>
-                  <button type="submit" title="Keluar" aria-label="Keluar dari akun" className="flex h-8 w-8 items-center justify-center rounded-xl text-muted transition hover:bg-[#fbe6df] hover:text-[#963c22]">
+                  <button type="submit" title="Keluar" aria-label="Keluar dari akun" className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition hover:bg-[#fbe6df] hover:text-[#963c22] sm:h-8 sm:w-8">
                     <LogOut size={15} />
                   </button>
                 </form>
@@ -193,7 +193,7 @@ export function AppFrame({ user, children }: { user: { id: string; name: string;
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-8">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-5 sm:px-6 sm:pt-6 lg:px-10 lg:pt-8">{children}</main>
         <footer className="mx-auto flex max-w-[1400px] flex-col gap-1 border-t border-line/70 px-4 py-6 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
           <span>© {new Date().getFullYear()} Pemerintah Desa Sukamaju · Kecamatan Cisarua, Kabupaten Bogor</span>
           <span className="inline-flex items-center gap-1.5"><LockKeyhole size={11} /> Data terenkripsi AES-256-GCM</span>

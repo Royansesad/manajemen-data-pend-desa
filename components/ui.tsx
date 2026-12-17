@@ -22,7 +22,7 @@ export function PageHeader({
     <div className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow ? <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-moss">{eyebrow}</p> : null}
-        <h1 className="font-display text-[1.85rem] font-semibold leading-[1.1] tracking-[-0.02em] text-forest-deep sm:text-4xl">{title}</h1>
+        <h1 className="break-words font-display text-[1.65rem] font-semibold leading-[1.1] tracking-[-0.02em] text-forest-deep sm:text-4xl">{title}</h1>
         {description ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -129,8 +129,8 @@ export function Pagination({
   if (totalPages > 1) push(totalPages);
 
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-5 py-4 sm:flex-row">
-      <p className="text-xs text-muted">
+    <div className="flex flex-col items-center justify-between gap-3 border-t border-line px-4 py-4 sm:flex-row sm:px-5">
+      <p className="text-center text-xs text-muted sm:text-left">
         Halaman <span className="font-semibold text-ink">{page}</span> dari {totalPages}
         {total !== undefined ? ` · ${total.toLocaleString("id-ID")} ${itemLabel}` : ""}
       </p>
@@ -138,32 +138,37 @@ export function Pagination({
         <Link
           href={hrefFor(Math.max(1, page - 1))}
           aria-disabled={page <= 1}
-          className={cn("flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink transition hover:bg-mist", page <= 1 && "pointer-events-none opacity-40")}
+          className={cn("flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-paper text-ink transition hover:bg-mist sm:h-8 sm:w-8", page <= 1 && "pointer-events-none opacity-40")}
           aria-label="Halaman sebelumnya"
         >
           <ChevronLeft size={16} />
         </Link>
-        {pages.map((p, i) =>
-          p === "…" ? (
-            <span key={`e${i}`} className="px-1 text-xs text-muted">…</span>
-          ) : (
-            <Link
-              key={p}
-              href={hrefFor(p)}
-              aria-current={p === page ? "page" : undefined}
-              className={cn(
-                "flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition",
-                p === page ? "border-forest bg-forest text-white" : "border-line bg-paper text-ink hover:bg-mist",
-              )}
-            >
-              {p}
-            </Link>
-          ),
-        )}
+        <span className="px-2 text-xs font-medium text-muted sm:hidden">
+          {page} / {totalPages}
+        </span>
+        <div className="hidden items-center gap-1 sm:flex">
+          {pages.map((p, i) =>
+            p === "…" ? (
+              <span key={`e${i}`} className="px-1 text-xs text-muted">…</span>
+            ) : (
+              <Link
+                key={p}
+                href={hrefFor(p)}
+                aria-current={p === page ? "page" : undefined}
+                className={cn(
+                  "flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 text-xs font-semibold transition",
+                  p === page ? "border-forest bg-forest text-white" : "border-line bg-paper text-ink hover:bg-mist",
+                )}
+              >
+                {p}
+              </Link>
+            ),
+          )}
+        </div>
         <Link
           href={hrefFor(Math.min(totalPages, page + 1))}
           aria-disabled={page >= totalPages}
-          className={cn("flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper text-ink transition hover:bg-mist", page >= totalPages && "pointer-events-none opacity-40")}
+          className={cn("flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-paper text-ink transition hover:bg-mist sm:h-8 sm:w-8", page >= totalPages && "pointer-events-none opacity-40")}
           aria-label="Halaman berikutnya"
         >
           <ChevronRight size={16} />

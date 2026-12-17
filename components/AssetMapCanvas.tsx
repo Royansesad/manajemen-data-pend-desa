@@ -124,7 +124,7 @@ export default function AssetMapCanvas() {
   const activeFilterCount = [q.trim(), category, condition].filter(Boolean).length;
 
   return (
-    <div className="relative overflow-hidden rounded-[1.25rem] border border-line bg-paper shadow-[0_18px_40px_-30px_rgba(23,35,29,0.45)]">
+    <div className="relative isolate overflow-hidden rounded-[1.25rem] border border-line bg-paper shadow-[0_18px_40px_-30px_rgba(23,35,29,0.45)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2 text-sm">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-forest text-lime"><PackageOpen size={16} /></span>
@@ -137,10 +137,10 @@ export default function AssetMapCanvas() {
       </div>
 
       <div className="relative">
-        <div ref={mapEl} className="h-[68vh] min-h-[460px] w-full" />
+        <div ref={mapEl} className="h-[58svh] min-h-[320px] w-full sm:h-[62vh] sm:min-h-[400px] md:h-[68vh] md:min-h-[460px]" />
 
         {showPanel ? (
-          <div className="absolute left-3 top-3 z-[500] w-[min(19rem,calc(100%-1.5rem))] rounded-2xl border border-line bg-paper/95 p-3 shadow-[0_18px_40px_-20px_rgba(16,57,44,0.5)] backdrop-blur">
+          <div className="absolute left-3 top-3 z-[500] max-h-[calc(100%-1.5rem)] w-[min(19rem,calc(100%-1.5rem))] overflow-y-auto rounded-2xl border border-line bg-paper/95 p-3 shadow-[0_18px_40px_-20px_rgba(16,57,44,0.5)] backdrop-blur">
             <div className="mb-2.5 flex items-center justify-between">
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-moss">Filter Peta Aset</p>
               {activeFilterCount > 0 ? (

@@ -129,6 +129,18 @@ export const ASSET_CATEGORIES = [
   "Tanah", "Bangunan", "Kendaraan", "Peralatan Kantor", "Peralatan Kesehatan",
   "Peralatan Olahraga", "Furnitur", "Elektronik", "Jalan & Irigasi", "Lainnya",
 ] as const;
+export const ASSET_CATEGORY_CODES = {
+  Tanah: "TNH",
+  Bangunan: "BNG",
+  Kendaraan: "KND",
+  "Peralatan Kantor": "PKT",
+  "Peralatan Kesehatan": "PKS",
+  "Peralatan Olahraga": "POR",
+  Furnitur: "FUR",
+  Elektronik: "ELK",
+  "Jalan & Irigasi": "JLG",
+  Lainnya: "LAI",
+} as const satisfies Record<(typeof ASSET_CATEGORIES)[number], string>;
 export const ASSET_CONDITIONS = [
   { value: "baik", label: "Baik" },
   { value: "rusak_ringan", label: "Rusak Ringan" },

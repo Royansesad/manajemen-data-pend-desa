@@ -83,8 +83,8 @@ async function AssetsContent({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <Card className="mb-5 p-4 sm:p-5">
-        <form method="get" action="/dashboard/aset" className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_auto]">
-          <div className="relative">
+        <form method="get" action="/dashboard/aset" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_auto]">
+          <div className="relative sm:col-span-2 xl:col-span-1">
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input name="q" defaultValue={q} placeholder="Cari nama, kode, atau lokasi aset…" className={`${inputCls} pl-10`} aria-label="Cari aset" />
           </div>
@@ -96,12 +96,12 @@ async function AssetsContent({ searchParams }: { searchParams: SearchParams }) {
             <option value="">Semua kondisi</option>
             {ASSET_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <div className="flex items-center gap-2">
-            <button type="submit" className="inline-flex h-[2.45rem] flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:flex-none">
+          <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:h-[2.45rem] xl:flex-none">
               <Search size={15} /> Cari
             </button>
             {hasFilter ? (
-              <Link href="/dashboard/aset" className="flex h-[2.45rem] w-[2.45rem] items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink" aria-label="Reset filter" title="Reset filter">
+              <Link href="/dashboard/aset" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink xl:h-[2.45rem] xl:w-[2.45rem]" aria-label="Reset filter" title="Reset filter">
                 <RotateCcw size={15} />
               </Link>
             ) : null}
@@ -129,8 +129,45 @@ async function AssetsContent({ searchParams }: { searchParams: SearchParams }) {
             action={hasFilter ? <Link href="/dashboard/aset" className="text-sm font-semibold text-moss hover:underline">Reset filter</Link> : can(user.role, "assets.create") ? <Link href="/dashboard/aset/baru" className="text-sm font-semibold text-moss hover:underline">Tambah aset pertama</Link> : undefined}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-left text-sm">
+          <>
+            <div className="divide-y divide-line/70 md:hidden">
+              {result.items.map((a) => (
+                <div key={a.id} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link href={`/dashboard/aset/${a.id}`} className="block truncate font-semibold text-ink hover:text-moss">{a.name}</Link>
+                      <p className="mt-0.5 font-mono text-[10.5px] text-muted">{a.code}</p>
+                    </div>
+                    <Badge tone={statusTone(a.condition)} className="shrink-0">{a.conditionLabel}</Badge>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">Kategori</dt>
+                      <dd className="mt-0.5 text-ink">{a.category}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">Jumlah</dt>
+                      <dd className="mt-0.5 text-ink"><span className="font-semibold">{formatNumber(a.quantity)}</span> <span className="text-muted">{a.unit}</span></dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">Lokasi</dt>
+                      <dd className="mt-0.5 break-words text-ink">{a.locationName}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 flex items-center justify-end gap-1 border-t border-line/60 pt-2">
+                    <Link href={`/dashboard/aset/${a.id}`} title="Lihat detail" aria-label={`Lihat detail ${a.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:bg-mist hover:text-ink"><Eye size={16} /></Link>
+                    {can(user.role, "assets.edit") ? (
+                      <Link href={`/dashboard/aset/${a.id}/edit`} title="Ubah data" aria-label={`Ubah data ${a.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:bg-mist hover:text-ink"><Pencil size={15} /></Link>
+                    ) : null}
+                    {can(user.role, "assets.delete") ? (
+                      <DeleteForm action={deleteAsset.bind(null, a.id)} confirmMessage={`Hapus aset "${a.name}" (${a.code})? Riwayat penghapusan tetap tersimpan.`} label={`Hapus ${a.name}`} compact />
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-[#faf8f3] text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
                   <th className="px-5 py-3 sm:px-6">Aset</th>
@@ -166,8 +203,9 @@ async function AssetsContent({ searchParams }: { searchParams: SearchParams }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
 
         <Pagination basePath="/dashboard/aset" params={{ q, category, condition }} page={result.page} totalPages={result.totalPages} total={result.total} itemLabel="aset" />

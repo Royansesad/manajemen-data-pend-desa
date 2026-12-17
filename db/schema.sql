@@ -103,6 +103,7 @@ CREATE INDEX IF NOT EXISTS idx_residents_created ON residents(created_at DESC, i
 CREATE INDEX IF NOT EXISTS idx_residents_search ON residents USING GIN (search_tokens);
 
 CREATE SEQUENCE IF NOT EXISTS letter_number_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS asset_code_seq START WITH 1 INCREMENT BY 1;
 
 CREATE TABLE IF NOT EXISTS letters (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -175,6 +176,11 @@ CREATE INDEX IF NOT EXISTS idx_assets_category ON assets(category_bidx);
 CREATE INDEX IF NOT EXISTS idx_assets_condition ON assets(condition_bidx);
 CREATE INDEX IF NOT EXISTS idx_assets_created ON assets(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_assets_search ON assets USING GIN (search_tokens);
+SELECT setval(
+  'asset_code_seq',
+  GREATEST((SELECT last_value FROM asset_code_seq), (SELECT COUNT(*) FROM assets), 1),
+  EXISTS (SELECT 1 FROM assets) OR (SELECT is_called FROM asset_code_seq)
+);
 
 CREATE TABLE IF NOT EXISTS asset_history (
   id bigserial PRIMARY KEY,

@@ -71,8 +71,8 @@ async function LettersContent({ searchParams }: { searchParams: SearchParams }) 
       </div>
 
       <Card className="mb-5 p-4 sm:p-5">
-        <form method="get" action="/dashboard/surat" className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1.2fr_auto]">
-          <div className="relative">
+        <form method="get" action="/dashboard/surat" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1.2fr_auto]">
+          <div className="relative sm:col-span-2 xl:col-span-1">
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input name="q" defaultValue={q} placeholder="Cari nama pemohon, NIK, atau kode tiket…" className={`${inputCls} pl-10`} aria-label="Cari surat" />
           </div>
@@ -84,12 +84,12 @@ async function LettersContent({ searchParams }: { searchParams: SearchParams }) 
             <option value="">Semua jenis surat</option>
             {LETTER_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
-          <div className="flex items-center gap-2">
-            <button type="submit" className="inline-flex h-[2.45rem] flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:flex-none">
+          <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:h-[2.45rem] xl:flex-none">
               <Search size={15} /> Cari
             </button>
             {hasFilter ? (
-              <Link href="/dashboard/surat" className="flex h-[2.45rem] w-[2.45rem] items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink" aria-label="Reset filter" title="Reset filter">
+              <Link href="/dashboard/surat" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink xl:h-[2.45rem] xl:w-[2.45rem]" aria-label="Reset filter" title="Reset filter">
                 <RotateCcw size={15} />
               </Link>
             ) : null}
@@ -117,8 +117,31 @@ async function LettersContent({ searchParams }: { searchParams: SearchParams }) 
             action={hasFilter ? <Link href="/dashboard/surat" className="text-sm font-semibold text-moss hover:underline">Reset filter</Link> : can(user.role, "letters.create") ? <Link href="/dashboard/surat/baru" className="text-sm font-semibold text-moss hover:underline">Ajukan surat pertama</Link> : undefined}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[940px] text-left text-sm">
+          <>
+            <div className="divide-y divide-line/70 md:hidden">
+              {result.items.map((l) => (
+                <div key={l.id} className="p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mist text-[11px] font-bold text-moss">{initials(l.applicantName)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link href={`/dashboard/surat/${l.id}`} className="min-w-0 truncate font-semibold text-ink hover:text-moss">{l.applicantName}</Link>
+                        <Badge tone={statusTone(l.status)} className="shrink-0">{l.statusLabel}</Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[10.5px] text-muted">{l.ticketCode}</p>
+                      <p className="mt-2 text-[13px] font-medium text-ink">{l.typeLabel}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{l.purpose}</p>
+                      <p className="mt-1.5 text-[11px] text-muted">{formatShortDate(l.submittedAt)}</p>
+                    </div>
+                  </div>
+                  <Link href={`/dashboard/surat/${l.id}`} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-paper text-xs font-semibold text-moss transition hover:bg-mist">
+                    <Eye size={14} /> Lihat detail
+                  </Link>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[940px] text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-[#faf8f3] text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
                   <th className="px-5 py-3 sm:px-6">Pemohon / Tiket</th>
@@ -153,8 +176,9 @@ async function LettersContent({ searchParams }: { searchParams: SearchParams }) 
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
 
         <Pagination basePath="/dashboard/surat" params={{ q, status, type }} page={result.page} totalPages={result.totalPages} total={result.total} itemLabel="surat" />

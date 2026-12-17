@@ -65,8 +65,8 @@ async function ResidentsContent({ searchParams }: { searchParams: SearchParams }
       {pesan && MESSAGES[pesan] ? <Alert tone="success" className="mb-5">{MESSAGES[pesan]}</Alert> : null}
 
       <Card className="mb-5 p-4 sm:p-5">
-        <form method="get" action="/dashboard/penduduk" className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto]">
-          <div className="relative xl:min-w-[15rem]">
+        <form method="get" action="/dashboard/penduduk" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto]">
+          <div className="relative sm:col-span-2 xl:col-span-1 xl:min-w-[15rem]">
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input name="q" defaultValue={q} placeholder="Cari nama atau NIK (min. 3 karakter)…" className={`${inputCls} pl-10`} aria-label="Cari penduduk" />
           </div>
@@ -86,12 +86,12 @@ async function ResidentsContent({ searchParams }: { searchParams: SearchParams }
             <option value="">Semua dusun</option>
             {HAMLETS.map((h) => <option key={h} value={h}>{h}</option>)}
           </select>
-          <div className="flex items-center gap-2">
-            <button type="submit" className="inline-flex h-[2.45rem] flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:flex-none">
+          <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-sm font-semibold text-white transition hover:bg-forest-deep xl:h-[2.45rem] xl:flex-none">
               <Search size={15} /> Terapkan
             </button>
             {hasFilter ? (
-              <Link href="/dashboard/penduduk" className="flex h-[2.45rem] w-[2.45rem] items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink" aria-label="Reset filter" title="Reset filter">
+              <Link href="/dashboard/penduduk" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-muted transition hover:bg-mist hover:text-ink xl:h-[2.45rem] xl:w-[2.45rem]" aria-label="Reset filter" title="Reset filter">
                 <RotateCcw size={15} />
               </Link>
             ) : null}
@@ -124,8 +124,37 @@ async function ResidentsContent({ searchParams }: { searchParams: SearchParams }
             action={hasFilter ? <Link href="/dashboard/penduduk" className="text-sm font-semibold text-moss hover:underline">Reset filter</Link> : undefined}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
+          <>
+            <div className="divide-y divide-line/70 md:hidden">
+              {result.items.map((r) => (
+                <div key={r.id} className="p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mist text-[11px] font-bold text-moss">{initials(r.name)}</span>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/dashboard/penduduk/${r.id}`} className="block truncate font-semibold text-ink hover:text-moss">{r.name}</Link>
+                      <p className="mt-0.5 text-[11px] text-muted">NIK {maskNik(r.nik, 4)}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                        <Badge tone={r.gender === "Laki-laki" ? "green" : "amber"}>{r.gender === "Laki-laki" ? "Laki-laki" : "Perempuan"}</Badge>
+                        <span>{r.age} th</span>
+                      </div>
+                      <p className="mt-1.5 truncate text-xs text-ink">{r.occupation || "—"}</p>
+                      <p className="mt-1 text-[11px] text-muted">{r.hamlet} · Terdaftar {formatShortDate(r.createdAt)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-1 border-t border-line/60 pt-2">
+                    <Link href={`/dashboard/penduduk/${r.id}`} title="Lihat detail" aria-label={`Lihat detail ${r.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:bg-mist hover:text-ink"><Eye size={16} /></Link>
+                    {can(user.role, "residents.edit") ? (
+                      <Link href={`/dashboard/penduduk/${r.id}/edit`} title="Ubah data" aria-label={`Ubah data ${r.name}`} className="flex h-10 w-10 items-center justify-center rounded-lg text-muted transition hover:bg-mist hover:text-ink"><Pencil size={15} /></Link>
+                    ) : null}
+                    {can(user.role, "residents.delete") ? (
+                      <DeleteForm action={deleteResident.bind(null, r.id)} confirmMessage={`Hapus data penduduk "${r.name}"? Tindakan ini tidak dapat dibatalkan.`} label={`Hapus ${r.name}`} compact />
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[900px] text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-[#faf8f3] text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted">
                   <th className="px-5 py-3 sm:px-6">Penduduk</th>
@@ -173,8 +202,9 @@ async function ResidentsContent({ searchParams }: { searchParams: SearchParams }
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
 
         <Pagination basePath="/dashboard/penduduk" params={filterParams} page={result.page} totalPages={result.totalPages} total={result.total} itemLabel="penduduk" />

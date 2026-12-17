@@ -39,7 +39,7 @@ Kunci `APP_ENCRYPTION_KEY` tidak boleh berubah setelah data disimpan. Simpan cad
 npm run db:setup
 ```
 
-Perintah ini menjalankan `db/schema.sql`: membuat 10 tabel, sequence nomor surat, dan indeks. Aman dijalankan ulang (`IF NOT EXISTS`).
+Perintah ini menjalankan `db/schema.sql`: membuat tabel, sequence nomor surat dan kode aset, serta indeks. Aman dijalankan ulang (`IF NOT EXISTS`). Jalankan ulang perintah ini pada database yang sudah ada agar sequence kode aset tersedia.
 
 Struktur tabel juga dapat dibuat manual dari `db/schema.sql` lewat SQL editor Neon.
 

@@ -21,7 +21,7 @@ export default function LoginPage() {
     : [];
 
   return (
-    <div className="grid min-h-screen bg-bone lg:grid-cols-[1.04fr_0.96fr]">
+    <div className="grid min-h-dvh bg-bone lg:grid-cols-[1.04fr_0.96fr]">
       {/* Panel kiri */}
       <section className="hero-grain relative hidden overflow-hidden px-10 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
         <div className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full border border-white/10" />
@@ -79,7 +79,7 @@ export default function LoginPage() {
       </section>
 
       {/* Panel kanan */}
-      <section className="flex flex-col px-5 py-7 sm:px-10 lg:px-14 xl:px-20">
+      <section className="flex flex-col px-4 py-6 sm:px-10 sm:py-7 lg:px-14 xl:px-20">
         <div className="flex items-center gap-2.5 lg:hidden">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-lime">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 19.5h18M5.5 19.5V10l6.5-4.5L18.5 10v9.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -90,7 +90,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="flex flex-1 items-center justify-center py-10 lg:py-6">
+        <div className="flex flex-1 items-center justify-center py-8 sm:py-10 lg:py-6">
           <LoginForm demoAccounts={demoAccounts} />
         </div>
 

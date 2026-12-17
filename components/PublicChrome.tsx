@@ -12,8 +12,8 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
         </svg>
       </span>
       <span className="min-w-0">
-        <span className={`block font-display text-[1.35rem] font-semibold leading-none tracking-[-0.02em] ${dark ? "text-white" : "text-forest-deep"}`}>Sukamaju</span>
-        <span className={`mt-1 block text-[10px] font-semibold uppercase tracking-[0.16em] ${dark ? "text-white/50" : "text-moss"}`}>Portal Informasi Desa</span>
+        <span className={`block font-display text-[1.2rem] font-semibold leading-none tracking-[-0.02em] sm:text-[1.35rem] ${dark ? "text-white" : "text-forest-deep"}`}>Sukamaju</span>
+        <span className={`mt-1 block text-[9px] font-semibold uppercase tracking-[0.14em] sm:text-[10px] sm:tracking-[0.16em] ${dark ? "text-white/50" : "text-moss"}`}>Portal Informasi Desa</span>
       </span>
     </Link>
   );
@@ -22,13 +22,15 @@ export function BrandMark({ dark = false }: { dark?: boolean }) {
 export function PublicHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bone/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:h-[4.5rem] sm:gap-4 sm:px-6">
         <BrandMark />
         <nav className="flex items-center gap-1.5 sm:gap-3">
-          <Link href="/berita" className="rounded-xl px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-mist">Beranda</Link>
-          <a href="#daftar-berita" className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-muted transition hover:bg-mist hover:text-ink sm:block">Semua Berita</a>
-          <Link href="/login" className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(16,57,44,0.9)] transition hover:bg-forest-deep">
-            Masuk Ruang Kerja <ArrowUpRight size={15} />
+          <Link href="/berita" className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-mist sm:block">Beranda</Link>
+          <Link href="/berita#daftar-berita" className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-muted transition hover:bg-mist hover:text-ink md:block">Semua Berita</Link>
+          <Link href="/login" className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-forest px-3 py-2.5 text-[13px] font-semibold text-white shadow-[0_10px_24px_-14px_rgba(16,57,44,0.9)] transition hover:bg-forest-deep sm:px-4 sm:text-sm">
+            <span className="sm:hidden">Masuk</span>
+            <span className="hidden sm:inline">Masuk Ruang Kerja</span>
+            <ArrowUpRight size={15} className="hidden sm:block" />
           </Link>
         </nav>
       </div>
@@ -39,7 +41,7 @@ export function PublicHeader() {
 export function PublicFooter() {
   return (
     <footer className="sidebar-grain mt-16 text-white">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 sm:py-12 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <BrandMark dark />
           <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-white/60">

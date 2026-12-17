@@ -19,7 +19,7 @@ export function LoginForm({ demoAccounts }: { demoAccounts: DemoAccount[] }) {
     <div className="w-full max-w-md">
       <div className="mb-8">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-moss">Ruang Kerja Digital</p>
-        <h1 className="font-display text-[2.3rem] font-semibold leading-[1.05] tracking-[-0.025em] text-forest-deep sm:text-[2.7rem]">
+        <h1 className="font-display text-[1.95rem] font-semibold leading-[1.05] tracking-[-0.025em] text-forest-deep min-[400px]:text-[2.3rem] sm:text-[2.7rem]">
           Masuk ke ruang kerja desa.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">

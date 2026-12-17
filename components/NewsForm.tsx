@@ -161,7 +161,7 @@ export function NewsForm({ mode, id, initial, canPublish }: { mode: "create" | "
             Judul, ringkasan, dan isi berita dienkripsi AES-256-GCM. Portal publik mendekripsinya di server hanya untuk berita berstatus terbit.
           </div>
           <div className="mt-5 flex flex-col gap-2">
-            <SubmitButton className="w-full py-2.5" pendingText="Menyimpan berita…" icon={<Save size={16} />}>{mode === "create" ? "Simpan Berita" : "Simpan Perubahan"}</SubmitButton>
+            <SubmitButton className="w-full py-3 sm:py-2.5" pendingText="Menyimpan berita…" icon={<Save size={16} />}>{mode === "create" ? "Simpan Berita" : "Simpan Perubahan"}</SubmitButton>
             <Link href="/dashboard/berita" className="inline-flex w-full items-center justify-center rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-mist">Batal</Link>
           </div>
         </Card>

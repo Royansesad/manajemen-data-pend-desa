@@ -16,7 +16,7 @@ type Params = Promise<{ id: string }>;
 
 export default function PublicNewsDetailPage({ params }: { params: Params }) {
   return (
-    <div className="min-h-screen bg-bone">
+    <div className="min-h-dvh bg-bone">
       <PublicHeader />
       <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-10 sm:px-6"><PageSkeleton /></div>}>
         <PublicNewsDetailContent params={params} />
@@ -46,12 +46,12 @@ async function PublicNewsDetailContent({ params }: { params: Params }) {
               <img src={`/api/media/${news.coverMediaId}`} alt={news.title} className="h-full w-full object-cover" />
             </div>
           ) : null}
-          <div className="p-6 sm:p-10">
+          <div className="p-5 sm:p-10">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="lime">{news.category}</Badge>
               {news.isPinned ? <Badge tone="amber">Pengumuman Utama</Badge> : null}
             </div>
-            <h1 className="mt-4 font-display text-[2rem] font-semibold leading-[1.1] tracking-[-0.025em] text-forest-deep sm:text-[2.6rem]">{news.title}</h1>
+            <h1 className="mt-4 break-words font-display text-[1.6rem] font-semibold leading-[1.1] tracking-[-0.025em] text-forest-deep min-[400px]:text-[2rem] sm:text-[2.6rem]">{news.title}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line pb-6 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5"><UserRound size={13} className="text-moss" /> {news.authorName}</span>
               <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} className="text-moss" /> {formatDate(news.publishedAt, true)}</span>

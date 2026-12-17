@@ -54,7 +54,7 @@ export function DeleteForm({
         type="submit"
         className={cn(
           "inline-flex items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition",
-          compact ? "h-8 w-8 text-[#963c22] hover:bg-[#fbe6df]" : "bg-[#fbe6df] px-4 py-2.5 text-[#963c22] ring-1 ring-inset ring-[#f2c9bb] hover:bg-[#f7d7cb]",
+          compact ? "h-10 w-10 text-[#963c22] hover:bg-[#fbe6df] sm:h-8 sm:w-8" : "bg-[#fbe6df] px-4 py-2.5 text-[#963c22] ring-1 ring-inset ring-[#f2c9bb] hover:bg-[#f7d7cb]",
         )}
         title={label}
         aria-label={label}
