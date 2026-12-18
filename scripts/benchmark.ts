@@ -56,7 +56,7 @@ async function main() {
     const s = await getResidentStatsSummary();
     return `${s.total} penduduk, ${s.kk} KK`;
   }));
-  results.push(await measure("Penduduk: analisis kelompok (dekripsi 25.000 pekerjaan)", async () => {
+  results.push(await measure("Penduduk: analisis kelompok (agregasi FILTER + GROUP BY pekerjaan)", async () => {
     const g = await getResidentGroups();
     return `${g.occupation.length} kelompok pekerjaan`;
   }));

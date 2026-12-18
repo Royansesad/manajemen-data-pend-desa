@@ -58,5 +58,3 @@ Akun ini dibuat oleh `npm run db:seed` untuk data dummy. Ganti kata sandi sebelu
 - [docs/FEATURES.md](docs/FEATURES.md) — penjelasan fitur dan peran
 - [docs/DATABASE.md](docs/DATABASE.md) — struktur tabel dan data dummy
 - [docs/SECURITY.md](docs/SECURITY.md) — enkripsi, sesi, dan hak akses
-- [docs/PRESENTATION.md](docs/PRESENTATION.md) — materi presentasi dan tanya jawab
-- [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) — skrip video demonstrasi

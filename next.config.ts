@@ -19,6 +19,10 @@ const csp = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
+  onDemandEntries: {
+    maxInactiveAge: 60 * 60 * 1000, // 1 hour
+    pagesBufferLength: 10,
+  },
   experimental: {
     agentFeedback: true,
     serverActions: {

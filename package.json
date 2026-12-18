@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "db:setup": "tsx scripts/setup-db.ts",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
+    "db:export-sqlite": "node scripts/export-sqlite.mjs",
     "db:benchmark": "tsx --conditions=react-server scripts/benchmark.ts",
     "media:migrate": "tsx --conditions=react-server scripts/migrate-media.ts"
   },

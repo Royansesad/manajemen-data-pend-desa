@@ -225,84 +225,76 @@ export async function getOccupationOptions(): Promise<string[]> {
 
 export async function getResidentGroups() {
   const currentYear = new Date().getFullYear();
-  // Agregasi di SQL: hasil hanya puluhan/ratusan baris, bukan 25.000 baris penuh.
-  const [rows, occupationSamples] = await Promise.all([
-    query<{
-      gender_bidx: string; religion_bidx: string; education_bidx: string; marital_status_bidx: string;
-      hamlet_bidx: string; residency_status_bidx: string; occupation_bidx: string; age_bucket: number; total: number;
-    }>(
-      `SELECT gender_bidx, religion_bidx, education_bidx, marital_status_bidx, hamlet_bidx, residency_status_bidx,
-              occupation_bidx,
-              CASE WHEN birth_year >= $1 THEN 0 WHEN birth_year >= $2 THEN 1 WHEN birth_year >= $3 THEN 2 ELSE 3 END AS age_bucket,
-              COUNT(*)::int AS total
-         FROM residents
-        GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`,
-      [currentYear - 14, currentYear - 24, currentYear - 59],
+  // Satu scan dengan COUNT(*) FILTER per nilai vokabularium: hasil hanya 1 baris.
+  // (GROUP BY seluruh dimensi sekaligus menghasilkan belasan ribu baris kombinasi
+  // yang hampir unik per penduduk, lalu diagregasikan ulang di memori di sini.)
+  const dimensions = [
+    { key: "gender", column: "gender_bidx", namespace: "gender", values: GENDERS },
+    { key: "religion", column: "religion_bidx", namespace: "religion", values: RELIGIONS },
+    { key: "education", column: "education_bidx", namespace: "education", values: EDUCATIONS },
+    { key: "marital", column: "marital_status_bidx", namespace: "marital", values: MARITAL_STATUSES },
+    { key: "hamlet", column: "hamlet_bidx", namespace: "hamlet", values: HAMLETS },
+    { key: "residency", column: "residency_status_bidx", namespace: "residency", values: RESIDENCY_STATUSES },
+  ] as const;
+  const params: string[] = [String(currentYear - 14), String(currentYear - 24), String(currentYear - 59)];
+  const selectParts: string[] = ["COUNT(*)::int AS total"];
+  let maleParam = 0;
+  for (const dim of dimensions) {
+    dim.values.forEach((value, i) => {
+      params.push(blindIndex(dim.namespace, value));
+      if (dim.key === "gender" && value === "Laki-laki") maleParam = params.length;
+      selectParts.push(`COUNT(*) FILTER (WHERE ${dim.column} = $${params.length})::int AS "${dim.key}_${i}"`);
+    });
+  }
+  const bucketConditions = [
+    "birth_year >= $1",
+    "birth_year >= $2 AND birth_year < $1",
+    "birth_year >= $3 AND birth_year < $2",
+    "birth_year < $3",
+  ];
+  bucketConditions.forEach((condition, b) => {
+    selectParts.push(`COUNT(*) FILTER (WHERE ${condition})::int AS "age${b}_total"`);
+    selectParts.push(`COUNT(*) FILTER (WHERE ${condition} AND gender_bidx = $${maleParam})::int AS "age${b}_male"`);
+  });
+
+  const [summaryRows, occupationRows, occupationSamples] = await Promise.all([
+    query<Record<string, number>>(
+      `SELECT ${selectParts.join(", ")} FROM residents`,
+      params,
+    ),
+    query<{ occupation_bidx: string; total: number }>(
+      `SELECT occupation_bidx, COUNT(*)::int AS total FROM residents GROUP BY occupation_bidx ORDER BY total DESC`,
     ),
     query<{ occupation_bidx: string; occupation_enc: string }>(
       `SELECT DISTINCT ON (occupation_bidx) occupation_bidx, occupation_enc FROM residents`,
     ),
   ]);
+  const summary = summaryRows[0] ?? {};
   const occupationLabelByBidx = new Map(occupationSamples.map((s) => [s.occupation_bidx, safeDecryptText(s.occupation_enc)]));
 
-  const labelMap = (namespace: string, values: readonly string[]) =>
-    new Map(values.map((v) => [blindIndex(namespace, v), v]));
-  const genderMap = labelMap("gender", GENDERS);
-  const religionMap = labelMap("religion", RELIGIONS);
-  const educationMap = labelMap("education", EDUCATIONS);
-  const maritalMap = labelMap("marital", MARITAL_STATUSES);
-  const hamletMap = labelMap("hamlet", HAMLETS);
-  const residencyMap = labelMap("residency", RESIDENCY_STATUSES);
+  const fromSummary = (dim: (typeof dimensions)[number]) =>
+    dim.values.map((label, i) => ({ label, count: Number(summary[`${dim.key}_${i}`] ?? 0) }));
 
-  const genderCounts = new Map<string, number>();
-  const religionCounts = new Map<string, number>();
-  const educationCounts = new Map<string, number>();
-  const maritalCounts = new Map<string, number>();
-  const hamletCounts = new Map<string, number>();
-  const residencyCounts = new Map<string, number>();
   const occupationCounts = new Map<string, number>();
-  const ageCounts = new Map<string, { total: number; male: number; female: number }>();
-  for (const g of RESIDENT_AGE_GROUPS) ageCounts.set(g.label, { total: 0, male: 0, female: 0 });
-
-  let totalResidents = 0;
-  for (const r of rows) {
-    const n = r.total;
-    totalResidents += n;
-    const genderLabel = genderMap.get(r.gender_bidx);
-    if (genderLabel) genderCounts.set(genderLabel, (genderCounts.get(genderLabel) ?? 0) + n);
-    const religionLabel = religionMap.get(r.religion_bidx);
-    if (religionLabel) religionCounts.set(religionLabel, (religionCounts.get(religionLabel) ?? 0) + n);
-    const educationLabel = educationMap.get(r.education_bidx);
-    if (educationLabel) educationCounts.set(educationLabel, (educationCounts.get(educationLabel) ?? 0) + n);
-    const maritalLabel = maritalMap.get(r.marital_status_bidx);
-    if (maritalLabel) maritalCounts.set(maritalLabel, (maritalCounts.get(maritalLabel) ?? 0) + n);
-    const hamletLabel = hamletMap.get(r.hamlet_bidx);
-    if (hamletLabel) hamletCounts.set(hamletLabel, (hamletCounts.get(hamletLabel) ?? 0) + n);
-    const residencyLabel = residencyMap.get(r.residency_status_bidx);
-    if (residencyLabel) residencyCounts.set(residencyLabel, (residencyCounts.get(residencyLabel) ?? 0) + n);
-
+  for (const r of occupationRows) {
     const occLabel = occupationLabelByBidx.get(r.occupation_bidx) ?? "Lainnya";
-    occupationCounts.set(occLabel, (occupationCounts.get(occLabel) ?? 0) + n);
-
-    const bucket = ageCounts.get(RESIDENT_AGE_GROUPS[Math.min(Math.max(r.age_bucket, 0), 3)].label)!;
-    bucket.total += n;
-    if (genderLabel === "Laki-laki") bucket.male += n;
-    else bucket.female += n;
+    occupationCounts.set(occLabel, (occupationCounts.get(occLabel) ?? 0) + Number(r.total));
   }
 
-  const fromCounts = (values: readonly string[], counts: Map<string, number>) =>
-    values.map((label) => ({ label, count: counts.get(label) ?? 0 }));
-
   return {
-    total: totalResidents,
-    gender: fromCounts(GENDERS, genderCounts),
-    age: RESIDENT_AGE_GROUPS.map((g) => ({ label: g.label, ...(ageCounts.get(g.label) ?? { total: 0, male: 0, female: 0 }) })),
+    total: Number(summary.total ?? 0),
+    gender: fromSummary(dimensions[0]),
+    age: RESIDENT_AGE_GROUPS.map((g, b) => {
+      const total = Number(summary[`age${b}_total`] ?? 0);
+      const male = Number(summary[`age${b}_male`] ?? 0);
+      return { label: g.label, total, male, female: total - male };
+    }),
     occupation: [...occupationCounts.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count),
-    religion: fromCounts(RELIGIONS, religionCounts),
-    education: fromCounts(EDUCATIONS, educationCounts),
-    marital: fromCounts(MARITAL_STATUSES, maritalCounts),
-    hamlet: fromCounts(HAMLETS, hamletCounts),
-    residency: fromCounts(RESIDENCY_STATUSES, residencyCounts),
+    religion: fromSummary(dimensions[1]),
+    education: fromSummary(dimensions[2]),
+    marital: fromSummary(dimensions[3]),
+    hamlet: fromSummary(dimensions[4]),
+    residency: fromSummary(dimensions[5]),
   };
 }
 
